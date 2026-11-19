@@ -81,7 +81,7 @@ func RunScripts(context *Context) {
 			}
 		}
 	}
-	for _, controlindex := range indexesThatNeedToBeRemoved {
+	for _, controlindex := range slices.Backward(indexesThatNeedToBeRemoved) {
 		context.RunningScriptControls = slices.Delete(context.RunningScriptControls, controlindex, controlindex+1)
 	}
 }
