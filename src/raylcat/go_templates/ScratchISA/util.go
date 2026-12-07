@@ -1,6 +1,8 @@
 package ScratchISA
 
 import (
+	"math"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -158,5 +160,12 @@ func DrawSpritesAndStage(context *Context) {
 
 func UpdateTimer(context *Context) {
 	context.Timer += float64(rl.GetFrameTime())
+}
 
+func valueIsInteger(v ScratchValue) bool {
+	return (!math.IsNaN(v.NumberValue) && !math.IsInf(v.NumberValue, 0) && v.NumberValue == math.Trunc(v.NumberValue))
+}
+
+func valueIsPositiveInteger(v ScratchValue) bool {
+	return v.NumberValue >= 1 && valueIsInteger(v)
 }

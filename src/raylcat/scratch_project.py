@@ -152,7 +152,7 @@ class ScratchProjectTranspiler:
 
     def run(self):
         """Run the already built go source directory"""
-        logger.debug("Running transpiled go code")
+        logger.debug("Compiling and running transpiled go code")
         _ = subprocess.run(
             ["go", "run", "."],
             cwd=self.workspace.compile_dir,

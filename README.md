@@ -6,7 +6,7 @@ This project has very little testing (consisting of essentially "does it compile
 
 ## Requirements
 
-See [gen2brain/raylib-go's requirements section](https://github.com/gen2brain/raylib-go#requirements). Raylcat requires Go 1.21+ and python 3.12+.
+See [gen2brain/raylib-go's requirements section](https://github.com/gen2brain/raylib-go#requirements). Raylcat requires Go 1.22+ and Python 3.12+.
 
 ## Installation
 
@@ -43,6 +43,7 @@ pipx install .
 ```bash
 raylcat --help
 ```
+
 Try to avoid having solid red (255, 0, 0), green (0, 255, 0) or magenta (255, 0, 255) pixels on sprites if you are using collisions, it may interfere.
 
 ## TODO
@@ -58,6 +59,7 @@ Try to avoid having solid red (255, 0, 0), green (0, 255, 0) or magenta (255, 0,
 - wasm output
 - Draw live variable/list view to the screen
 - Add sound support
+- Properly handle out of bounds / weird values in accessing lists
 
 ### Code quality/DX
 
@@ -69,11 +71,12 @@ Try to avoid having solid red (255, 0, 0), green (0, 255, 0) or magenta (255, 0,
 - Give constants SCREAMING_SNAKE_CASE names
 - Improve typing (type all the things)
 - Add flag to pretty-print the IR / log it to file
-- Uilise clean_name more
+- Uilise clean_name more?
 - Add a flag to run the generated code through gofmt for easier reading
 - Check actual minimum python version
 - Add info about contributing
 - Work on block_specs.json
+- Relicense as AGPL as we pursue wasm?
 
 ## Contributing
 
