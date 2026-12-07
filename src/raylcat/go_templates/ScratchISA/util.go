@@ -171,6 +171,13 @@ func valueIsPositiveInteger(v ScratchValue) bool {
 	return v.NumberValue >= 1 && valueIsInteger(v)
 }
 
+func validListIndex(target ScratchTarget, context *Context, list ScratchValue, index ScratchValue) bool {
+	return valueIsPositiveInteger(index) && !biggerThanLengthOfList(target, context, list, index)
+}
+func biggerThanLengthOfList(target ScratchTarget, context *Context, list ScratchValue, index ScratchValue) bool {
+	return (index.NumberValue) > float64(len(getList(target, context, list.StringValue)))
+}
+
 func DrawContext(context *Context) {
 	result := spew.Sdump(context)
 	rl.DrawText(result, 0, 0, 10, rl.Red)
