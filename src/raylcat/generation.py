@@ -1,3 +1,5 @@
+import logging
+
 from . import util
 from .block_generation import BlockGeneration
 from .spec_loader import SpecLoader
@@ -19,6 +21,8 @@ from .types import (
     WhenIReceiveBroadcastScript,
     WhenKeyPressedScript,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class Generation:
@@ -206,6 +210,9 @@ class Generation:
     def generate_list_declarations(self, target: ParsedTarget) -> str:
         list_delcarations: str = ""
         for name, value in target.lists.items():
+            logger.debug(
+                f"Generating declaration for list {name} in target {target.name}"
+            )
             list_delcarations += f'"{name}": []{self.scratchISA_prefix}.ScratchValue{{'
             for list_item in value:
                 if isinstance(list_item, StringLiteral):

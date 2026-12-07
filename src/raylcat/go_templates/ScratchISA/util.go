@@ -3,6 +3,7 @@ package ScratchISA
 import (
 	"math"
 
+	"github.com/davecgh/go-spew/spew"
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -168,4 +169,9 @@ func valueIsInteger(v ScratchValue) bool {
 
 func valueIsPositiveInteger(v ScratchValue) bool {
 	return v.NumberValue >= 1 && valueIsInteger(v)
+}
+
+func DrawContext(context *Context) {
+	result := spew.Sdump(context)
+	rl.DrawText(result, 0, 0, 10, rl.Red)
 }
