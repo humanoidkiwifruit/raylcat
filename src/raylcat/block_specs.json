@@ -55,13 +55,6 @@
     "is_menu": true,
     "category": "motion"
   },
-  "motion_glidesecstoxy": {
-    "go_func": "Motion_glidesecstoxy",
-    "inputs": ["SECS", "X", "Y"],
-    "fields": [],
-    "wants": ["sprite", "control"],
-    "category": "motion"
-  },
   "motion_pointindirection": {
     "go_func": "Motion_pointindirection",
     "inputs": ["DIRECTION"],
@@ -358,19 +351,6 @@
     "inputs": ["BROADCAST_INPUT"],
     "fields": [],
     "category": "events"
-  },
-  "control_wait": {
-    "go_func": "Control_wait",
-    "inputs": ["DURATION"],
-    "fields": [],
-    "wants": ["control"],
-    "category": "control"
-  },
-  "control_wait_until": {
-    "go_func": "Control_wait_until",
-    "inputs": [],
-    "fields": [],
-    "category": "control"
   },
   "sensing_touchingobject": {
     "go_func": "Sensing_touchingobject",

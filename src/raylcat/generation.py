@@ -43,7 +43,7 @@ class Generation:
             + f"CostumeNumber: {sprite.current_costume + 1}, \n"
             + f"Costumes: []{self.scratchISA_prefix}.Costume {{ {', '.join(self.transpile_costume_values(sprite))} }}, \n"
             + f"Show: {'true' if sprite.visible else 'false'}, \n"
-            + f"Variables: map[string]scratch.ScratchValue{{ {self.generate_variable_declarations(sprite)} }}, \n"
+            + f"Variables: map[string]{self.scratchISA_prefix}.ScratchValue{{ {self.generate_variable_declarations(sprite)} }}, \n"
             + f"Lists: map[string][]{self.scratchISA_prefix}.ScratchValue {{ {self.generate_list_declarations(sprite)} }}, \n"
             + f"Scripts: []{self.scratchISA_prefix}.SpriteScript{{\n"
         )
@@ -58,7 +58,7 @@ class Generation:
             f"{stage.name} := {self.scratchISA_prefix}.ScratchStage{{\n"
             + f"CostumeNumber: {stage.current_costume + 1}, \n"
             + f"Costumes: []{self.scratchISA_prefix}.Costume{{ {', '.join(self.transpile_costume_values(stage))} }}, \n"
-            + f"Variables: map[string]scratch.ScratchValue{{ {self.generate_variable_declarations(stage)} }}, \n"
+            + f"Variables: map[string]{self.scratchISA_prefix}.ScratchValue{{ {self.generate_variable_declarations(stage)} }}, \n"
             + f"Lists: map[string][]{self.scratchISA_prefix}.ScratchValue{{ {self.generate_list_declarations(stage)} }}, \n"
             + f"Scripts: []{self.scratchISA_prefix}.StageScript{{\n"
         )
@@ -132,8 +132,8 @@ class Generation:
         self, sprites: list[ScratchSprite], stage: ScratchStage
     ) -> str:
         context_declaration = (
-            "context := scratch.Context{ "
-            + "\nSprites: map[string]*scratch.ScratchSprite{\n"
+            f"context := {self.scratchISA_prefix}.Context{{ "
+            + f"\nSprites: map[string]*{self.scratchISA_prefix}.ScratchSprite{{\n"
         )
 
         # All normal sprites
@@ -146,7 +146,7 @@ class Generation:
         context_declaration += (
             "},\n"
             + f" Stage: &{stage.name}, \n"
-            + "CollisionRequests: make(chan scratch.CollisionRequest),\n"
+            + f"CollisionRequests: make(chan {self.scratchISA_prefix}.CollisionRequest),\n"
             + f" OrderedRender: []*{self.scratchISA_prefix}.ScratchSprite{{\n"
         )
         go_ordered_render_sprites: list[str] = [""] * len(sprites)

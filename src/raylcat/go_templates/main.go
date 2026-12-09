@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"math/rand/v2"
 	scratch "scratchgame/ScratchISA"
 
 	rl "github.com/gen2brain/raylib-go/raylib"

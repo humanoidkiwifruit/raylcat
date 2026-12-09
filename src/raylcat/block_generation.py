@@ -25,6 +25,12 @@ from .types import (
 
 logger = logging.getLogger(__name__)
 
+SPECIAL_CASE_OPCODES = [
+    "motion_glideto",
+    "control_wait",
+    "motion_glidesecstoxy",
+]
+
 
 class BlockGeneration:
     """Mega class that contains all the logic for generating go code from blocks"""
@@ -83,9 +89,9 @@ class BlockGeneration:
         if isinstance(statement, TraditionalStatement):
             # Normal no-return-value statement, eg move 10 steps.
             if (
-                statement.block_call.opcode == "control_wait"
+                statement.block_call.opcode in SPECIAL_CASE_OPCODES
             ):  # Hardcode this as a result of the new yield semantics
-                statement_list.append(self.generate_wait_block(statement))
+                statement_list.append(self.generate_yielding_statement_block(statement))
             else:
                 statement_list.append(self.generate_block_call(statement.block_call))
             return "\n".join(statement_list)
@@ -111,7 +117,7 @@ class BlockGeneration:
         elif isinstance(statement, ForeverStatement):
             statement_list.append("for {")
             statement_list.append(self.generate_stack(statement.body))
-            statement_list.append(f"{self.scratchISA_prefix}.Yield(control)\n}}")
+            statement_list.append(self.generate_quick_yield() + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, RepeatStatement):
@@ -119,12 +125,12 @@ class BlockGeneration:
                 f"for i := 0; i < int({self.generate_expression(statement.times)}.NumberValue); i++ {{"
             )
             statement_list.append(self.generate_stack(statement.body))
-            statement_list.append(f"{self.scratchISA_prefix}.Yield(control) }}")
+            statement_list.append(self.generate_quick_yield() + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, WaitUntilStatement):
             statement_list.append(
-                f"for !{self.generate_expression(statement.condition)} {{ {self.scratchISA_prefix}.Yield(control) }}"
+                f"for !{self.generate_expression(statement.condition)} {{ {self.generate_quick_yield()} }}"
             )
             return "\n".join(statement_list)
 
@@ -133,7 +139,7 @@ class BlockGeneration:
                 f"for !{self.generate_expression(statement.condition)} {{"
             )
             statement_list.append(self.generate_stack(statement.substack))
-            statement_list.append(f"{self.scratchISA_prefix}.Yield(control) }}")
+            statement_list.append(self.generate_quick_yield() + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, ProcedureCall):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -175,14 +181,80 @@ class BlockGeneration:
 
         return functions_list
 
-    def generate_wait_block(self, statement: Statement):
+    def generate_yielding_statement_block(self, statement: Statement):
         assert isinstance(statement, TraditionalStatement)  # Must be a regular block
         assert not (statement.block_call.inputs is None)  # Must have inputs
-        duration = statement.block_call.inputs.get("DURATION")
-        assert not (duration is None)  # Must have a duration input
-        return f"""{{ //Wait x seconds
-            startingTime := rl.GetTime()
-					for startingTime+{self.generate_expression(duration)}.NumberValue > rl.GetTime() {{
-            if !{self.scratchISA_prefix}.Yield(control) {{return}}
-        }}
-        }}"""
+        if statement.block_call.opcode == "control_wait":
+            duration = statement.block_call.inputs.get("DURATION")
+            assert not (duration is None)  # Must have a duration input
+            return f"""{{ //Wait x seconds
+                startingTime := rl.GetTime()
+                for startingTime+{self.generate_expression(duration)}.NumberValue > rl.GetTime() {{
+                if !{self.scratchISA_prefix}.Yield(control) {{return}}
+                }}
+            }}"""
+        elif statement.block_call.opcode == "motion_glideto":
+            secs = statement.block_call.inputs.get("SECS")
+            to = statement.block_call.inputs.get("TO")
+            assert (not (secs is None)) and (
+                not (to is None)
+            )  # Must have a these inputs
+            return f"""{{
+            to := {self.generate_expression(to)}
+            x := {self.scratchISA_prefix}.ScratchValue{{}}
+            y := {self.scratchISA_prefix}.ScratchValue{{}}
+
+            if to.StringValue == "_mouse_" {{
+            x = {self.scratchISA_prefix}.Sensing_mousex()
+		y = {self.scratchISA_prefix}.Sensing_mousey()
+	}}else if to.StringValue == "_random_" {{
+		x = {self.scratchISA_prefix}.ValueFromFloat64(float64(-240 + rand.N(240-(-240)+1)))
+		y = {self.scratchISA_prefix}.ValueFromFloat64(float64(-180 + rand.N(180-(-180)+1)))
+	}} else {{
+		x = {self.scratchISA_prefix}.ValueFromFloat64(context.Sprites[to.StringValue].X)
+		y = {self.scratchISA_prefix}.ValueFromFloat64(context.Sprites[to.StringValue].Y)
+	}}
+
+
+           	starting_x := sprite.X
+	starting_y := sprite.Y
+	elapsed_secs := 0.0
+	total_secs := {self.generate_expression(secs)}
+	for elapsed_secs < total_secs.NumberValue {{
+		elapsed_secs = elapsed_secs + float64(rl.GetFrameTime())
+		progress := elapsed_secs / total_secs.NumberValue
+		sprite.X = starting_x + (x.NumberValue-starting_x)*progress
+		sprite.Y = starting_y + (y.NumberValue-starting_y)*progress
+		{self.generate_quick_yield()}
+	}}
+
+            }}"""
+
+        elif statement.block_call.opcode == "motion_glidesecstoxy":
+            secs = statement.block_call.inputs.get("SECS")
+            y = statement.block_call.inputs.get("Y")
+            x = statement.block_call.inputs.get("X")
+            assert (
+                (not (secs is None)) and (not (x is None)) and (not (y is None))
+            )  # Must have a these inputs
+            return f"""{{ //Glide z seconds to x y position
+           	starting_x := sprite.X
+	starting_y := sprite.Y
+	elapsed_secs := 0.0
+	total_secs := {self.generate_expression(secs)}
+	for elapsed_secs < total_secs.NumberValue {{
+		elapsed_secs = elapsed_secs + float64(rl.GetFrameTime())
+		progress := elapsed_secs / total_secs.NumberValue
+		sprite.X = starting_x + ({self.generate_expression(x)}.NumberValue-starting_x)*progress
+		sprite.Y = starting_y + ({self.generate_expression(y)}.NumberValue-starting_y)*progress
+		{self.generate_quick_yield()}
+	}}
+            }}"""
+
+        else:
+            raise ValueError(
+                f"Should've recieved an acceptable special-case opcode {SPECIAL_CASE_OPCODES}. Got {statement.block_call.opcode}"
+            )
+
+    def generate_quick_yield(self) -> str:
+        return f"if !{self.scratchISA_prefix}.Yield(control) {{return}}"
