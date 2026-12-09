@@ -1,3 +1,4 @@
+import json
 import logging
 
 from . import util
@@ -99,7 +100,7 @@ class Generation:
         for index, costume in enumerate(sprite.costumes):
             costume_declarations.append(
                 "{"
-                + f"Name: `{costume.name}`, "
+                + f"Name: {json.dumps(str(costume.name), ensure_ascii=False)}, "
                 + f" Texture: {util.generate_texture_name(sprite.name, index)}"
                 + "}"
             )
@@ -141,7 +142,7 @@ class Generation:
             context_declaration += (
                 # Clean the name to be in line with the rest of main.go
                 # the name isn't already cleaned because ScratchSprite tries to be as close to the project.json as possible
-                f"`{sprite.name}`: &{util.clean_name(sprite.name)}, \n"
+                f"{json.dumps(str(sprite.name), ensure_ascii=False)}: &{util.clean_name(sprite.name)}, \n"
             )
         context_declaration += (
             "},\n"

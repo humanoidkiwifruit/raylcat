@@ -1,3 +1,4 @@
+import json
 import logging
 
 from .spec_loader import SpecLoader
@@ -43,13 +44,13 @@ class BlockGeneration:
     def generate_expression(self, expression: Expression) -> str:
         """Generate go code for different expression types"""
         if isinstance(expression, (StringLiteral, MenuValue)):
-            return f"{self.scratchISA_prefix}.ValueFromString(`{expression.value}`)"
+            return f"{self.scratchISA_prefix}.ValueFromString({json.dumps(str(expression.value), ensure_ascii=False)})"
         elif isinstance(expression, NumberLiteral):
             return f"{self.scratchISA_prefix}.ValueFromFloat64(float64({expression.value}))"
         elif isinstance(expression, BlockCall):
             return self.generate_block_call(expression)
         elif isinstance(expression, AccessVariable):
-            return f"{self.scratchISA_prefix}.GetVariableValue(sprite, context, `{expression.variable_name}`)"
+            return f"{self.scratchISA_prefix}.GetVariableValue(sprite, context, {json.dumps(str(expression.variable_name), ensure_ascii=False)})"
         elif isinstance(expression, AccessFunctionArgument):  # pyright: ignore[reportUnnecessaryIsInstance]
             return expression.argument_name
         else:

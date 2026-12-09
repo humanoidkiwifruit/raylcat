@@ -41,13 +41,6 @@
     "wants": ["sprite"],
     "category": "motion"
   },
-  "motion_glideto": {
-    "go_func": "Motion_glideto",
-    "inputs": ["SECS", "TO"],
-    "fields": [],
-    "wants": ["context", "sprite", "control"],
-    "category": "motion"
-  },
   "motion_glideto_menu": {
     "go_func": "Motion_glideto_menu",
     "inputs": [],
