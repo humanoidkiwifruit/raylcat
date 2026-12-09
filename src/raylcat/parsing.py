@@ -219,7 +219,10 @@ class Parser:
                 value_type = input_value[0]
                 value = input_value[1]
 
-                if value_type == InputTypes.STRING:  # String literal
+                if value_type in [
+                    InputTypes.STRING,
+                    InputTypes.BROADCAST,
+                ]:  # String literal or broadcast name. Both can be strings.
                     return StringLiteral(value)
 
                 elif value_type in [

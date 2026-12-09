@@ -352,6 +352,13 @@
     "fields": [],
     "category": "sound"
   },
+  "event_broadcast": {
+    "go_func": "Event_broadcast",
+    "wants": ["control"],
+    "inputs": ["BROADCAST_INPUT"],
+    "fields": [],
+    "category": "events"
+  },
   "control_wait": {
     "go_func": "Control_wait",
     "inputs": ["DURATION"],

@@ -20,6 +20,23 @@ const (
 	shadedStage
 )
 
+type SpritesCollisionRequest struct {
+	SpriteA  *ScratchSprite
+	SpriteB  *ScratchSprite
+	Response chan bool
+}
+
+type PointCollisionRequest struct {
+	Point    rl.Vector2
+	Sprite   *ScratchSprite
+	Response chan bool
+}
+
+type CollisionRequest struct {
+	Sprites *SpritesCollisionRequest
+	Point   *PointCollisionRequest
+}
+
 // Set up and allocate everything needed for collisions. Remember to call CloseCollisions()
 func InitCollisions() {
 	CollisionsRenderTarget = rl.LoadRenderTexture(int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()))

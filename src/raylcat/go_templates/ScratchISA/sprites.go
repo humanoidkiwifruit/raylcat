@@ -61,12 +61,6 @@ func (stage *ScratchStage) GetLists() map[string][]ScratchValue {
 	return stage.Lists
 }
 
-type ScratchScriptControl struct {
-	RelinquishChan chan struct{} //"I would like to relinquish control to the sheduler"
-	AwakenChan     chan struct{} //"Hey script, its your turn to go!"
-	DoneChan       chan struct{} //"This script has reached its end. Please kill me"
-}
-
 func DrawSprite(sprite *ScratchSprite) {
 	screen_w := rl.GetScreenWidth()
 	screen_h := rl.GetScreenHeight()
@@ -136,7 +130,16 @@ func DrawStage(stage *ScratchStage) {
 func getActiveTexture(sprite *ScratchSprite) rl.Texture2D {
 	return sprite.Costumes[sprite.CostumeNumber-1].Texture
 }
-func Yield(control ScratchScriptControl) {
+
+//	if !Yield(control) {
+//	    return
+//	} //Yields control to the scheduler temporarily, and exits the function if the scheduler kills the script
+func Yield(control ScratchScriptControl) bool {
 	control.RelinquishChan <- struct{}{}
-	<-control.AwakenChan
+	select {
+	case <-control.AwakenChan:
+		return true //Good to contrinue going.
+	case <-control.CancelChan:
+		return false //This script is being cancelled. Return on the function, a la `if !Yield(control) {return}`
+	}
 }

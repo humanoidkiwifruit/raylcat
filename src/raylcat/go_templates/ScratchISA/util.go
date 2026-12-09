@@ -49,22 +49,6 @@ type Context struct {
 	CollisionRequests     chan CollisionRequest
 	OrderedRender         []*ScratchSprite
 }
-type SpritesCollisionRequest struct {
-	SpriteA  *ScratchSprite
-	SpriteB  *ScratchSprite
-	Response chan bool
-}
-
-type PointCollisionRequest struct {
-	Point    rl.Vector2
-	Sprite   *ScratchSprite
-	Response chan bool
-}
-
-type CollisionRequest struct {
-	Sprites *SpritesCollisionRequest
-	Point   *PointCollisionRequest
-}
 
 func GetVariableValue(
 	target ScratchTarget,

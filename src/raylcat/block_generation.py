@@ -82,7 +82,12 @@ class BlockGeneration:
         statement_list: list[str] = []
         if isinstance(statement, TraditionalStatement):
             # Normal no-return-value statement, eg move 10 steps.
-            statement_list.append(self.generate_block_call(statement.block_call))
+            if (
+                statement.block_call.opcode == "control_wait"
+            ):  # Hardcode this as a result of the new yield semantics
+                statement_list.append(self.generate_wait_block(statement))
+            else:
+                statement_list.append(self.generate_block_call(statement.block_call))
             return "\n".join(statement_list)
 
         elif isinstance(statement, IfStatement):
@@ -169,3 +174,15 @@ class BlockGeneration:
             functions_list.append(current_function)
 
         return functions_list
+
+    def generate_wait_block(self, statement: Statement):
+        assert isinstance(statement, TraditionalStatement)  # Must be a regular block
+        assert not (statement.block_call.inputs is None)  # Must have inputs
+        duration = statement.block_call.inputs.get("DURATION")
+        assert not (duration is None)  # Must have a duration input
+        return f"""{{ //Wait x seconds
+            startingTime := rl.GetTime()
+					for startingTime+{self.generate_expression(duration)}.NumberValue > rl.GetTime() {{
+            if !{self.scratchISA_prefix}.Yield(control) {{return}}
+        }}
+        }}"""

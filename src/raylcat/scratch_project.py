@@ -104,7 +104,7 @@ class ScratchProjectTranspiler:
         main_go_file_str = self.workspace.populate_main_go_template(
             go_sprite_object_declarations=go_sprite_object_declarations,
             go_texture_declarations=go_texture_declarations,
-            project_name="Scratch Go Raylib",
+            project_name="Raylcat project",
             context_declaration=transpiled_context_declaration,
             transpiled_custom_blocks=transpiled_custom_blocks,
             framerate=framerate,
