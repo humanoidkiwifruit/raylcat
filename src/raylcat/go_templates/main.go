@@ -1,8 +1,8 @@
 package main
 
 import (
-	_ "embed"
-	"math/rand/v2"
+	_ "embed" //Present because we need to be able to insert goto-random blocks. Will not be used most of the time
+	"math/rand"
 	scratch "scratchgame/ScratchISA"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -10,7 +10,8 @@ import (
 
 //TEMPLATING:CUSTOM_BLOCK_DECLARATIONS
 
-//TEMPLATING:IMAGES
+// TEMPLATING:IMAGES
+var _ = rand.New //Present in order to silence go's stupid "unused import" compiler error
 
 func main() {
 	//rl.SetConfigFlags(rl.FlagVsyncHint)
@@ -26,6 +27,9 @@ func main() {
 	scratch.InitCollisions()
 	defer scratch.CloseCollisions()
 
+	scratch.LoadPenLayer()
+	defer scratch.UnloadPenLayer()
+
 	scratch.SetupGreenFlagScripts(&context)
 
 	for !rl.WindowShouldClose() {
@@ -33,7 +37,9 @@ func main() {
 		scratch.RunScripts(&context)
 
 		rl.BeginDrawing()
-		scratch.DrawSpritesAndStage(&context)
+		scratch.DrawStage(context.Stage)
+		scratch.DrawPenLayer(&context)
+		scratch.DrawSprites(&context)
 		//TEMPLATING:DRAW_FRAMERATE
 		rl.EndDrawing()
 	}

@@ -24,7 +24,7 @@
     "go_func": "Motion_goto",
     "inputs": ["TO"],
     "fields": [],
-    "wants": ["sprite", "context"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_goto_menu": {
@@ -661,5 +661,41 @@
     "fields": ["LIST"],
     "wants": ["sprite", "context"],
     "category": "data"
+  },
+  "pen_penDown": {
+    "go_func": "Pen_penDown",
+    "inputs": [],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_setPenColorToColor": {
+    "go_func": "Pen_setPenColorToColor",
+    "inputs": ["COLOR"],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_menu_colorParam": {
+    "go_func": "Pen_menu_colorParam",
+    "is_menu": true,
+    "wants": [],
+    "inputs": [],
+    "fields": ["COLOR_PARAM"],
+    "category": "pen"
+  },
+  "pen_clear": {
+    "go_func": "Pen_clear",
+    "inputs": [],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_stamp": {
+    "go_func": "Pen_stamp",
+    "inputs": [],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
   }
 }

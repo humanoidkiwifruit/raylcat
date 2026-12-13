@@ -222,6 +222,7 @@ class Parser:
                 if value_type in [
                     InputTypes.STRING,
                     InputTypes.BROADCAST,
+                    InputTypes.COLOUR,
                 ]:  # String literal or broadcast name. Both can be strings.
                     return StringLiteral(value)
 
@@ -230,6 +231,7 @@ class Parser:
                     InputTypes.POSITIVE_NUMBER,
                     InputTypes.POSITIVE_INTEGER,
                     InputTypes.INTEGER,
+                    InputTypes.ANGLE,
                 ]:  # Number, positive number or positive integer respectively
                     return NumberLiteral(value)
 

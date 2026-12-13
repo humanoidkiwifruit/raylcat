@@ -25,6 +25,17 @@ type ScratchSprite struct {
 	Scripts       []SpriteScript
 	Variables     map[string]ScratchValue
 	Lists         map[string][]ScratchValue
+	PenData       PenData
+}
+
+type PenData struct {
+	XPositionLastFrame float64
+	YPositionLastFrame float64
+	Down               bool
+	ColourH            int
+	ColourS            int
+	ColourV            int
+	Size               int
 }
 
 func (sprite *ScratchSprite) GetVariables() map[string]ScratchValue {
@@ -97,6 +108,7 @@ func DrawSprite(sprite *ScratchSprite) {
 }
 
 func DrawStage(stage *ScratchStage) {
+	rl.ClearBackground(rl.White)
 	screen_w := rl.GetScreenWidth()
 	screen_h := rl.GetScreenHeight()
 	texture := stage.Costumes[stage.CostumeNumber-1].Texture

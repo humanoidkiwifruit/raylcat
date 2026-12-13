@@ -77,6 +77,7 @@ Try to avoid having solid red (255, 0, 0), green (0, 255, 0) or magenta (255, 0,
 - Add info about contributing
 - Work on block_specs.json
 - Relicense as AGPL as we pursue wasm?
+- Use correct namingConventions in go code.
 
 ## Contributing
 

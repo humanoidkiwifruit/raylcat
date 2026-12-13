@@ -50,6 +50,43 @@ type Context struct {
 	OrderedRender         []*ScratchSprite
 }
 
+var penLayerRenderTarget rl.RenderTexture2D
+
+func LoadPenLayer() {
+	penLayerRenderTarget = rl.LoadRenderTexture(int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()))
+}
+func UnloadPenLayer() {
+	rl.UnloadRenderTexture(penLayerRenderTarget)
+}
+
+func DrawPenLayer(context *Context) {
+	rl.BeginTextureMode(penLayerRenderTarget)
+	for _, sprite := range context.Sprites {
+
+		starting_screen_x, starting_screen_y := ScratchCoordsToScreenCoords(float32(sprite.PenData.XPositionLastFrame), float32(sprite.PenData.YPositionLastFrame))
+		starting_vec := rl.Vector2{X: starting_screen_x, Y: starting_screen_y}
+
+		ending_screen_x, ending_screen_y := ScratchCoordsToScreenCoords(float32(sprite.X), float32(sprite.Y))
+		ending_vec := rl.Vector2{X: ending_screen_x, Y: ending_screen_y}
+		rl.DrawLineEx(starting_vec, ending_vec, float32(sprite.PenData.Size), rl.Black)
+
+		sprite.PenData.YPositionLastFrame = sprite.Y
+		sprite.PenData.XPositionLastFrame = sprite.X
+	}
+	rl.EndTextureMode()
+
+	sourceRec := rl.NewRectangle(
+		0,
+		0,
+		float32(penLayerRenderTarget.Texture.Width),
+		-float32(penLayerRenderTarget.Texture.Height),
+	)
+	destRec := rl.NewRectangle(0, 0, float32(rl.GetScreenWidth()), float32(rl.GetRenderHeight()))
+
+	rl.DrawTexturePro(penLayerRenderTarget.Texture, sourceRec, destRec, rl.NewVector2(0, 0), 0, rl.White)
+
+}
+
 func GetVariableValue(
 	target ScratchTarget,
 	context *Context,
@@ -135,9 +172,7 @@ func ScratchCoordsToScreenCoords(x, y float32) (float32, float32) {
 	return screenX, screenY
 }
 
-func DrawSpritesAndStage(context *Context) {
-	rl.ClearBackground(rl.White)
-	DrawStage(context.Stage)
+func DrawSprites(context *Context) {
 	for _, sprite := range context.OrderedRender {
 		DrawSprite(sprite)
 	}

@@ -51,7 +51,9 @@ class Generation:
         for script in sprite.scripts:
             go_object_declaration += self.generate_script_declaration(script)
             go_object_declaration += ", "
-        go_object_declaration += "\n},\n}"
+        go_object_declaration += "\n},"
+        go_object_declaration += f"PenData: {self.generate_pen_data(sprite)}, "
+        go_object_declaration += "\n}"
         return go_object_declaration
 
     def generate_stage_object_declaration(self, stage: ParsedStage) -> str:
@@ -70,6 +72,19 @@ class Generation:
             go_object_declaration += ", "
         go_object_declaration += "\n},\n}"
         return go_object_declaration
+
+    def generate_pen_data(self, sprite: ParsedSprite) -> str:
+        return (
+            f"{self.scratchISA_prefix}.PenData {{\n"
+            + f"XPositionLastFrame: {sprite.x}, \n"
+            + f"YPositionLastFrame: {sprite.y}, \n"
+            + "Down:               false, \n"
+            + "ColourH:            72, \n"
+            + "ColourS:            60, \n"
+            + "ColourV:            100, \n"
+            + "Size:               1, \n"
+            + "}"
+        )
 
     def generate_texture_declarations(self, sprite: ParsedTarget) -> list[str]:
         texture_declarations: list[str] = []
