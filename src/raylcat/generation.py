@@ -76,15 +76,11 @@ class Generation:
     def generate_pen_data(self, sprite: ParsedSprite) -> str:
         return (
             f"{self.scratchISA_prefix}.PenData {{\n"
-            + f"XPositionLastFrame: {sprite.x}, \n"
-            + f"YPositionLastFrame: {sprite.y}, \n"
             + "Down:               false, \n"
             + "ColourH:            72, \n"
             + "ColourS:            60, \n"
             + "ColourV:            100, \n"
             + "Size:               1, \n"
-            + "WantsToStamp:       false, \n"
-            + "WantsToClear:       false, \n"
             + "}"
         )
 

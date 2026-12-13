@@ -272,6 +272,7 @@ class CustomBlockInput:
 
 @dataclass
 class CustomBlockDeclaration:
-    body: list[Statement]
     proc_code: str
+    warp: bool
+    body: list[Statement]
     inputs: list[CustomBlockInput]

@@ -498,11 +498,15 @@ class Parser:
                             proc_code=util.clean_name(
                                 prototype_block.mutation["proccode"]
                             ),
+                            warp=(
+                                True
+                                if prototype_block.mutation["warp"] == "true"
+                                else False
+                            ),
                             body=self.parse_stack(
                                 target, possible_declaration_block.next
                             ),
                             inputs=custom_block_inputs,
                         )
                     )
-                    logger.debug(declarations[-1])
         return declarations

@@ -82,14 +82,14 @@ class BlockGeneration:
         block_call_str += ")"
         return block_call_str
 
-    def generate_stack(self, stack: list[Statement]) -> str:
+    def generate_stack(self, stack: list[Statement], warp: bool = False) -> str:
         """Generate multiline go code from a list of statements. Used to transpile the mouth of an if statement, for example."""
         stack_list: list[str] = []
         for statement in stack:
-            stack_list.append(self.generate_statement(statement))
+            stack_list.append(self.generate_statement(statement, warp))
         return "\n".join(stack_list)
 
-    def generate_statement(self, statement: Statement) -> str:
+    def generate_statement(self, statement: Statement, warp: bool = True) -> str:
         """Generate go code for just 1 statement. Handles if/else/while blocks too."""
         statement_list: list[str] = []
         if isinstance(statement, TraditionalStatement):
@@ -123,7 +123,7 @@ class BlockGeneration:
         elif isinstance(statement, ForeverStatement):
             statement_list.append("for {")
             statement_list.append(self.generate_stack(statement.body))
-            statement_list.append(self.generate_quick_yield() + "\n}")
+            statement_list.append(self.generate_quick_yield(warp) + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, RepeatStatement):
@@ -131,12 +131,12 @@ class BlockGeneration:
                 f"for i := 0; i < int({self.generate_expression(statement.times)}.NumberValue); i++ {{"
             )
             statement_list.append(self.generate_stack(statement.body))
-            statement_list.append(self.generate_quick_yield() + "\n}")
+            statement_list.append(self.generate_quick_yield(warp) + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, WaitUntilStatement):
             statement_list.append(
-                f"for !{self.generate_expression(statement.condition)} {{ {self.generate_quick_yield()} }}"
+                f"for !{self.generate_expression(statement.condition)} {{ {self.generate_quick_yield(warp)} }}"
             )
             return "\n".join(statement_list)
 
@@ -145,7 +145,7 @@ class BlockGeneration:
                 f"for !{self.generate_expression(statement.condition)} {{"
             )
             statement_list.append(self.generate_stack(statement.substack))
-            statement_list.append(self.generate_quick_yield() + "\n}")
+            statement_list.append(self.generate_quick_yield(warp) + "\n}")
             return "\n".join(statement_list)
 
         elif isinstance(statement, ProcedureCall):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -181,13 +181,17 @@ class BlockGeneration:
                     else " bool, "
                 )
             current_function += ") {"
-            current_function += self.generate_stack(custom_block.body)
+            current_function += self.generate_stack(
+                custom_block.body, warp=custom_block.warp
+            )
             current_function += "}"
             functions_list.append(current_function)
 
         return functions_list
 
-    def generate_yielding_statement_block(self, statement: Statement):
+    def generate_yielding_statement_block(
+        self, statement: Statement, warp: bool = False
+    ):
         assert isinstance(statement, TraditionalStatement)  # Must be a regular block
         assert not (statement.block_call.inputs is None)  # Must have inputs
         if statement.block_call.opcode == "control_wait":
@@ -196,7 +200,7 @@ class BlockGeneration:
             return f"""{{ //Wait x seconds
                 startingTime := rl.GetTime()
                 for startingTime+{self.generate_expression(duration)}.NumberValue > rl.GetTime() {{
-                if !{self.scratchISA_prefix}.Yield(control) {{return}}
+                {self.generate_quick_yield(warp)}
                 }}
             }}"""
         elif statement.block_call.opcode == "motion_glideto":
@@ -231,7 +235,7 @@ class BlockGeneration:
 		progress := elapsed_secs / total_secs.NumberValue
 		sprite.X = starting_x + (x.NumberValue-starting_x)*progress
 		sprite.Y = starting_y + (y.NumberValue-starting_y)*progress
-		{self.generate_quick_yield()}
+		{self.generate_quick_yield(warp)}
 	}}
 
             }}"""
@@ -253,7 +257,7 @@ class BlockGeneration:
 		progress := elapsed_secs / total_secs.NumberValue
 		sprite.X = starting_x + ({self.generate_expression(x)}.NumberValue-starting_x)*progress
 		sprite.Y = starting_y + ({self.generate_expression(y)}.NumberValue-starting_y)*progress
-		{self.generate_quick_yield()}
+		{self.generate_quick_yield(warp)}
 	}}
             }}"""
 
@@ -262,5 +266,9 @@ class BlockGeneration:
                 f"Should've recieved an acceptable special-case opcode {SPECIAL_CASE_OPCODES}. Got {statement.block_call.opcode}"
             )
 
-    def generate_quick_yield(self) -> str:
-        return f"if !{self.scratchISA_prefix}.Yield(control) {{return}}"
+    def generate_quick_yield(self, warp: bool) -> str:
+        return (
+            f"if !{self.scratchISA_prefix}.Yield(control) {{return}}"
+            if not warp
+            else ""
+        )

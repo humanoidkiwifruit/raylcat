@@ -29,15 +29,11 @@ type ScratchSprite struct {
 }
 
 type PenData struct {
-	XPositionLastFrame float64
-	YPositionLastFrame float64
-	Down               bool
-	ColourH            int
-	ColourS            int
-	ColourV            int
-	Size               int
-	WantsToStamp       bool
-	WantsToClear       bool
+	Down    bool
+	ColourH float64 //0-100 as in scratch's representation. In the project.json hash it is 0-255
+	ColourS float64 //0-100
+	ColourV float64 //0-100
+	Size    int
 }
 
 func (sprite *ScratchSprite) GetVariables() map[string]ScratchValue {

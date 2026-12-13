@@ -2,6 +2,7 @@ package ScratchISA
 
 import (
 	"math"
+	"slices"
 
 	"github.com/davecgh/go-spew/spew"
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -48,6 +49,26 @@ type Context struct {
 	RunningScriptControls []ScratchScriptControl
 	CollisionRequests     chan CollisionRequest
 	OrderedRender         []*ScratchSprite
+	PenOps                []PenOp
+}
+
+type PenOpKind int
+
+const (
+	PenOpLine = iota
+	PenOpClear
+	PenOpStamp
+)
+
+type PenOp struct {
+	Opcode PenOpKind
+	//Line
+	From   rl.Vector2
+	To     rl.Vector2
+	Colour rl.Color
+	Size   float64
+	//Stamp - we just copy the entire sprite struct for now. Could be optimised most likely
+	Sprite ScratchSprite
 }
 
 var penLayerRenderTarget rl.RenderTexture2D
@@ -61,31 +82,21 @@ func UnloadPenLayer() {
 
 func DrawPenLayer(context *Context) {
 	rl.BeginTextureMode(penLayerRenderTarget)
-	for _, sprite := range context.Sprites {
-		if sprite.PenData.WantsToClear {
+	context.PenOps = slices.DeleteFunc(context.PenOps, func(op PenOp) bool { //Using deletefunc because it is the only method that isn't ugly as hell
+		//fmt.Println("op: ", op)
+		switch {
+		case op.Opcode == PenOpStamp:
+			DrawSprite(&op.Sprite)
+		case op.Opcode == PenOpClear:
 			rl.ClearBackground(rl.Blank)
-			sprite.PenData.WantsToClear = false
-			continue
+		case op.Opcode == PenOpLine:
+			rl.DrawCircleV(op.From, float32(op.Size)/2.0, op.Colour)
+			rl.DrawCircleV(op.To, float32(op.Size)/2.0, op.Colour)
+			rl.DrawLineEx(op.From, op.To, float32(op.Size), op.Colour)
 		}
-		if !sprite.PenData.Down {
-			continue
-		}
+		return true
 
-		starting_screen_x, starting_screen_y := ScratchCoordsToScreenCoords(float32(sprite.PenData.XPositionLastFrame), float32(sprite.PenData.YPositionLastFrame))
-		starting_vec := rl.Vector2{X: starting_screen_x, Y: starting_screen_y}
-
-		ending_screen_x, ending_screen_y := ScratchCoordsToScreenCoords(float32(sprite.X), float32(sprite.Y))
-		ending_vec := rl.Vector2{X: ending_screen_x, Y: ending_screen_y}
-		rl.DrawLineEx(starting_vec, ending_vec, float32(sprite.PenData.Size), scratchHSVToRGB(float64(sprite.PenData.ColourH), float64(sprite.PenData.ColourS), float64(sprite.PenData.ColourV)))
-
-		sprite.PenData.YPositionLastFrame = sprite.Y
-		sprite.PenData.XPositionLastFrame = sprite.X
-
-		if sprite.PenData.WantsToStamp {
-			DrawSprite(sprite)
-			sprite.PenData.WantsToStamp = false
-		}
-	}
+	})
 	rl.EndTextureMode()
 
 	sourceRec := rl.NewRectangle(
@@ -215,37 +226,40 @@ func DrawContext(context *Context) {
 	rl.DrawText(result, 0, 0, 10, rl.Red)
 }
 
-func scratchHSVToRGB(h, s, v float64) rl.Color {
-	// Normalize hue to [0, 360)
-	h = math.Mod(h, 360)
+// Convert sprite internal 0-100 HSV to rl.Color (rgb 0-255)
+func PenDataToRGB(sprite *ScratchSprite) rl.Color {
+	h := math.Mod(sprite.PenData.ColourH*3.6, 360)
 	if h < 0 {
 		h += 360
 	}
 
+	s := math.Max(0, math.Min(1, sprite.PenData.ColourS/100))
+	v := math.Max(0, math.Min(1, sprite.PenData.ColourV/100))
+
 	c := v * s
-	x := c * (1 - math.Abs(math.Mod(h/60.0, 2)-1))
+	x := c * (1 - math.Abs(math.Mod(h/60, 2)-1))
 	m := v - c
 
-	var rPrime, gPrime, bPrime float64
-
+	var r, g, b float64
 	switch {
-	case h >= 0 && h < 60:
-		rPrime, gPrime, bPrime = c, x, 0
-	case h >= 60 && h < 120:
-		rPrime, gPrime, bPrime = x, c, 0
-	case h >= 120 && h < 180:
-		rPrime, gPrime, bPrime = 0, c, x
-	case h >= 180 && h < 240:
-		rPrime, gPrime, bPrime = 0, x, c
-	case h >= 240 && h < 300:
-		rPrime, gPrime, bPrime = x, 0, c
-	case h >= 300 && h < 360:
-		rPrime, gPrime, bPrime = c, 0, x
+	case h < 60:
+		r, g, b = c, x, 0
+	case h < 120:
+		r, g, b = x, c, 0
+	case h < 180:
+		r, g, b = 0, c, x
+	case h < 240:
+		r, g, b = 0, x, c
+	case h < 300:
+		r, g, b = x, 0, c
+	default:
+		r, g, b = c, 0, x
 	}
 
-	r := uint8(math.Round((rPrime + m) * 255))
-	g := uint8(math.Round((gPrime + m) * 255))
-	b := uint8(math.Round((bPrime + m) * 255))
-
-	return rl.Color{R: r, G: g, B: b, A: 255}
+	return rl.Color{
+		R: uint8(math.Round((r + m) * 255)),
+		G: uint8(math.Round((g + m) * 255)),
+		B: uint8(math.Round((b + m) * 255)),
+		A: 255,
+	}
 }

@@ -3,7 +3,7 @@
     "go_func": "Motion_movesteps",
     "inputs": ["STEPS"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_turnright": {
@@ -38,7 +38,7 @@
     "go_func": "Motion_gotoxy",
     "inputs": ["X", "Y"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_glideto_menu": {
@@ -73,28 +73,28 @@
     "go_func": "Motion_changexby",
     "inputs": ["DX"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_setx": {
     "go_func": "Motion_setx",
     "inputs": ["X"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_changeyby": {
     "go_func": "Motion_changeyby",
     "inputs": ["DY"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_sety": {
     "go_func": "Motion_sety",
     "inputs": ["Y"],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "motion"
   },
   "motion_ifonedgebounce": {
@@ -698,14 +698,14 @@
     "go_func": "Pen_clear",
     "inputs": [],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "pen"
   },
   "pen_stamp": {
     "go_func": "Pen_stamp",
     "inputs": [],
     "fields": [],
-    "wants": ["sprite"],
+    "wants": ["context", "sprite"],
     "category": "pen"
   },
   "pen_setPenSizeTo" : {
