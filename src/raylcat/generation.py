@@ -83,6 +83,8 @@ class Generation:
             + "ColourS:            60, \n"
             + "ColourV:            100, \n"
             + "Size:               1, \n"
+            + "WantsToStamp:       false, \n"
+            + "WantsToClear:       false, \n"
             + "}"
         )
 

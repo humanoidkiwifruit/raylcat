@@ -9,6 +9,10 @@ func Pen_penDown(sprite *ScratchSprite) {
 	sprite.PenData.Down = true
 }
 
+func Pen_penUp(sprite *ScratchSprite) {
+	sprite.PenData.Down = false
+}
+
 func Pen_setPenColorToColor(sprite *ScratchSprite, colour ScratchValue) {
 	cleaned := strings.TrimPrefix(colour.StringValue, "#")
 	runes := []rune(cleaned)
@@ -28,6 +32,32 @@ func Pen_setPenColorToColor(sprite *ScratchSprite, colour ScratchValue) {
 	}
 }
 
-func Pen_clear(sprite *ScratchSprite) {}
+func Pen_clear(sprite *ScratchSprite) {
+	sprite.PenData.WantsToClear = true
+}
 
-func Pen_stamp(sprite *ScratchSprite) {}
+func Pen_stamp(sprite *ScratchSprite) {
+	sprite.PenData.WantsToStamp = true
+}
+
+func Pen_setPenSizeTo(sprite *ScratchSprite, size ScratchValue) {
+	sprite.PenData.Size = int(size.NumberValue)
+}
+
+func Pen_setPenColorParamTo(sprite *ScratchSprite, colour_param, value ScratchValue) {
+	if colour_param.StringValue == "brightness" {
+		sprite.PenData.ColourV = int(value.NumberValue)
+	}
+	if colour_param.StringValue == "color" {
+		sprite.PenData.ColourH = int(value.NumberValue)
+	}
+}
+
+func Pen_changePenColorParamBy(sprite *ScratchSprite, colour_param, value ScratchValue) {
+	if colour_param.StringValue == "brightness" {
+		sprite.PenData.ColourV += int(value.NumberValue)
+	}
+	if colour_param.StringValue == "color" {
+		sprite.PenData.ColourH += int(value.NumberValue)
+	}
+}

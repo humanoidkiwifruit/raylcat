@@ -97,3 +97,5 @@ func Looks_backdropnumbername(context *Context, number_name ScratchValue) Scratc
 func Looks_size(sprite *ScratchSprite) ScratchValue {
 	return ValueFromFloat64(sprite.Size)
 }
+
+func Looks_seteffectto(sprite *ScratchSprite, value, effect ScratchValue) {}

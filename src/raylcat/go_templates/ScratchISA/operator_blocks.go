@@ -82,3 +82,39 @@ func Operator_mod(num1 ScratchValue, num2 ScratchValue) ScratchValue {
 func Operator_round(num ScratchValue) ScratchValue {
 	return ValueFromFloat64(math.Round(num.NumberValue))
 }
+
+func Operator_mathop(num, operator ScratchValue) ScratchValue {
+	input := num.NumberValue
+	return_number := 0.0
+	switch {
+	case operator.StringValue == "abs":
+		return_number = math.Abs(input)
+	case operator.StringValue == "floor":
+		return_number = math.Floor(input)
+	case operator.StringValue == "ceiling":
+		return_number = math.Ceil(input)
+	case operator.StringValue == "sqrt":
+		return_number = math.Sqrt(input)
+	case operator.StringValue == "sin":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Sin(radians)
+	case operator.StringValue == "cos":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Cos(radians)
+	case operator.StringValue == "tan":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Tan(radians)
+	case operator.StringValue == "asin":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Asin(radians)
+	case operator.StringValue == "acos":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Acos(radians)
+	case operator.StringValue == "atan":
+		radians := input * (math.Pi / 180.0)
+		return_number = math.Atan(radians)
+	case operator.StringValue == "ln":
+		return_number = math.Log(input)
+	}
+	return ValueFromFloat64(return_number)
+}

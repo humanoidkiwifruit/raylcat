@@ -60,9 +60,14 @@ class BlockGeneration:
 
     def generate_block_call(self, block_call: BlockCall) -> str:
         """generate go code for calling a scratch function with arguments: Wants, Inputs, Fields"""
-        block_call_str = (
-            f"{self.scratchISA_prefix}.{self.specs[block_call.opcode].go_func}("
-        )
+        try:
+            block_call_str = (
+                f"{self.scratchISA_prefix}.{self.specs[block_call.opcode].go_func}("
+            )
+        except KeyError:
+            raise KeyError(
+                f"{block_call.opcode} - Couldn't loop up in block_specs.json, it probably hasn't been implemented yet."
+            )
         args: list[str] = []
         wants = self.specs[block_call.opcode].wants
         if not wants is None:

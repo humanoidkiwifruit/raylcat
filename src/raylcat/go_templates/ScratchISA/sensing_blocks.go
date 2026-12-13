@@ -64,3 +64,10 @@ func Sensing_resettimer(context *Context) {
 func Sensing_timer(context *Context) ScratchValue {
 	return ValueFromFloat64(context.Timer)
 }
+
+func Sensing_of(context *Context, object, property ScratchValue) ScratchValue {
+	if property.StringValue == "direction" {
+		return ValueFromFloat64(context.Sprites[object.StringValue].Direction)
+	}
+	return ValueFromFloat64(0.0)
+}

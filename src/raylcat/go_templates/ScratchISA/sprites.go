@@ -36,6 +36,8 @@ type PenData struct {
 	ColourS            int
 	ColourV            int
 	Size               int
+	WantsToStamp       bool
+	WantsToClear       bool
 }
 
 func (sprite *ScratchSprite) GetVariables() map[string]ScratchValue {

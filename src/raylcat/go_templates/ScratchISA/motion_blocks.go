@@ -93,3 +93,9 @@ func Motion_xposition(sprite *ScratchSprite) ScratchValue {
 func Motion_yposition(sprite *ScratchSprite) ScratchValue {
 	return ValueFromFloat64(sprite.Y)
 }
+
+func Motion_direction(sprite *ScratchSprite) ScratchValue {
+	return ValueFromFloat64(sprite.Direction)
+}
+
+func Motion_setrotationstyle(sprite *ScratchSprite, style ScratchValue) {}

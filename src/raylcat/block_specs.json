@@ -107,6 +107,7 @@
     "go_func": "Motion_setrotationstyle",
     "inputs": [],
     "fields": ["STYLE"],
+    "wants": ["sprite"],
     "category": "motion"
   },
   "motion_xposition": {
@@ -221,6 +222,7 @@
     "go_func": "Looks_seteffectto",
     "inputs": ["VALUE"],
     "fields": ["EFFECT"],
+    "wants": ["sprite"],
     "category": "looks"
   },
   "looks_cleargraphiceffects": {
@@ -456,6 +458,7 @@
   },
   "sensing_of": {
     "go_func": "Sensing_of",
+    "wants": ["context"],
     "inputs": ["OBJECT"],
     "fields": ["PROPERTY"],
     "category": "sensing"
@@ -669,6 +672,13 @@
     "wants": ["sprite"],
     "category": "pen"
   },
+  "pen_penUp": {
+    "go_func": "Pen_penUp",
+    "inputs": [],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
   "pen_setPenColorToColor": {
     "go_func": "Pen_setPenColorToColor",
     "inputs": ["COLOR"],
@@ -694,6 +704,27 @@
   "pen_stamp": {
     "go_func": "Pen_stamp",
     "inputs": [],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_setPenSizeTo" : {
+    "go_func": "Pen_setPenSizeTo",
+    "inputs": ["SIZE"],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_setPenColorParamTo": {
+    "go_func": "Pen_setPenColorParamTo",
+    "inputs": ["COLOR_PARAM", "VALUE"],
+    "fields": [],
+    "wants": ["sprite"],
+    "category": "pen"
+  },
+  "pen_changePenColorParamBy": {
+    "go_func": "Pen_changePenColorParamBy",
+    "inputs": ["COLOR_PARAM", "VALUE"],
     "fields": [],
     "wants": ["sprite"],
     "category": "pen"
