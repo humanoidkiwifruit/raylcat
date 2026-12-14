@@ -84,6 +84,12 @@ func pointHits(
 }
 
 func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
+	spriteA_AABB, spriteB_AABB := spriteAABB(spriteA), spriteAABB(spriteB)
+	if !doAABBsOverlap(spriteA_AABB, spriteB_AABB) {
+		//fmt.Println("short circuited")
+		return false
+	}
+	//fmt.Println("falling back to gpu")
 
 	rl.BeginTextureMode(CollisionsRenderTarget) //Draw to the shared target
 
@@ -115,9 +121,20 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 
 	pixels := rl.LoadImageColors(img)
 	defer rl.UnloadImageColors(pixels)
-	for _, v := range pixels {
-		if v.R == 255 && v.G == 255 { //If a pixel has red and green...
-			return true
+	overlap, ok := findOverlapRegion(spriteA_AABB, spriteB_AABB)
+	if ok {
+		for y := overlap.Bottom; y < overlap.Top; y++ {
+			for x := overlap.Left; x < overlap.Right; x++ {
+				texX := x + float64(rl.GetScreenWidth())/2
+				texY := float64(img.Height)/2 + y                                                    //Weird opengl coordinate stuff
+				if texX < 0 || texY < 0 || texX > float64(img.Width) || texY > float64(img.Height) { //Check if anything is out of bounds, prevent crashes
+					continue
+				}
+				pix := pixels[int32(texY)*(img.Width)+int32(texX)] //Get the row then add our x
+				if pix.R == 255 && pix.G == 255 {                  //If a pixel has red and green...
+					return true
+				}
+			}
 		}
 	}
 	return false //No collision

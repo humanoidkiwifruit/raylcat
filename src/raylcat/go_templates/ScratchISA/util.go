@@ -268,3 +268,41 @@ func PenDataToRGB(sprite *ScratchSprite) rl.Color {
 		A: 255,
 	}
 }
+
+type AABB struct {
+	Left   float64
+	Right  float64
+	Top    float64
+	Bottom float64
+}
+
+func spriteAABB(sprite *ScratchSprite) AABB {
+	tex := getActiveTexture(sprite)
+	largestDimm := math.Hypot(float64(tex.Width), float64(tex.Height)) * (sprite.Size / 100) * 0.5 //Scratch textures are stored at double scale for some reason, hence the *0.5
+	return AABB{
+		Left:   sprite.X - largestDimm/2.0,
+		Right:  sprite.X + largestDimm/2.0,
+		Top:    sprite.Y + largestDimm/2.0,
+		Bottom: sprite.Y - largestDimm/2.0,
+	}
+}
+
+func doAABBsOverlap(a, b AABB) bool {
+	return a.Left < b.Right &&
+		a.Right > b.Left &&
+		a.Top > b.Bottom &&
+		a.Bottom < b.Top
+}
+
+func findOverlapRegion(a, b AABB) (AABB, bool) {
+	if !doAABBsOverlap(a, b) {
+		return AABB{}, false
+	}
+	region := AABB{
+		Left:   math.Max(a.Left, b.Left),
+		Right:  math.Min(a.Right, b.Right),
+		Top:    math.Min(a.Top, b.Top),
+		Bottom: math.Max(a.Bottom, b.Bottom),
+	}
+	return region, true
+}

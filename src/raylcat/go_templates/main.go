@@ -16,6 +16,7 @@ var _ = rand.New //Present in order to silence go's stupid "unused import" compi
 var _ = time.Now
 
 func main() {
+	//rl.SetTraceLogLevel(rl.LogNone)
 	//rl.SetConfigFlags(rl.FlagVsyncHint)
 	//TEMPLATING:INIT_WINDOW
 	defer rl.CloseWindow()
