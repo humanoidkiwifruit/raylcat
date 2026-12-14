@@ -1,9 +1,10 @@
 package main
 
 import (
-	_ "embed" //Present because we need to be able to insert goto-random blocks. Will not be used most of the time
-	"math/rand"
+	_ "embed"
+	"math/rand" //Present because we need to be able to insert goto-random blocks. Will not be used most of the time
 	scratch "scratchgame/ScratchISA"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -12,6 +13,7 @@ import (
 
 // TEMPLATING:IMAGES
 var _ = rand.New //Present in order to silence go's stupid "unused import" compiler error
+var _ = time.Now
 
 func main() {
 	//rl.SetConfigFlags(rl.FlagVsyncHint)
@@ -33,7 +35,6 @@ func main() {
 	scratch.SetupGreenFlagScripts(&context)
 
 	for !rl.WindowShouldClose() {
-		scratch.UpdateTimer(&context)
 		scratch.RunScripts(&context)
 
 		rl.BeginDrawing()

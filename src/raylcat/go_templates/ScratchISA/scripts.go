@@ -27,6 +27,7 @@ type broadcastRequest struct {
 
 type ScratchScriptControl struct {
 	Cancelled        bool                  // Used in broadcasts, to check if the script is supposed to be cancelled
+	Started          bool                  //Used to check whether the script has even had a chance to go. I think we don't want to cancel scripts until they have at least started.
 	Hat              HatBlock              // metadata
 	RelinquishChan   chan struct{}         //"I would like to relinquish control to the sheduler" (script -> scheduler)
 	AwakenChan       chan struct{}         //"Hey script, its your turn to go!" (scheduler -> script)
@@ -68,7 +69,7 @@ func HandleClickedHatBlocks(context *Context) {
 func ProcessBroadcastRequest(context *Context, req broadcastRequest) {
 	//First we check for any scripts responding to broadcasts that are currently running. We need to kill these to minic scratch behaviour
 	for i, control := range context.RunningScriptControls {
-		if control.Hat.Opcode == BroadcastReceived && control.Hat.BroadcastName == req.name {
+		if control.Hat.Opcode == BroadcastReceived && control.Hat.BroadcastName == req.name && control.Started {
 			if !control.Cancelled {
 				close(control.CancelChan)
 			}
@@ -117,6 +118,7 @@ func RunScripts(context *Context) {
 			indexesThatNeedToBeRemoved = append(indexesThatNeedToBeRemoved, i)
 			continue //Don't do anything else to it
 		}
+		context.RunningScriptControls[i].Started = true
 		control.AwakenChan <- struct{}{}
 	ThisRequests: //Responds to any way that the script may wish to interact with the runtime
 		for {

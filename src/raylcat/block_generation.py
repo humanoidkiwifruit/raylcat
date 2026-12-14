@@ -136,7 +136,7 @@ class BlockGeneration:
 
         elif isinstance(statement, WaitUntilStatement):
             statement_list.append(
-                f"for !{self.generate_expression(statement.condition)} {{ {self.generate_quick_yield(warp)} }}"
+                f"for !{self.generate_expression(statement.condition)} {{ {self.generate_quick_yield(warp=False)} }}"  # Never warp a wait-until block
             )
             return "\n".join(statement_list)
 
@@ -180,7 +180,7 @@ class BlockGeneration:
                     if block_input.type is ValueType.SCRATCH_VALUE
                     else " bool, "
                 )
-            current_function += ") {"
+            current_function += f") /* warp:{custom_block.warp} */ {{"  # Add a comment explaining whether or not it is a warp function
             current_function += self.generate_stack(
                 custom_block.body, warp=custom_block.warp
             )

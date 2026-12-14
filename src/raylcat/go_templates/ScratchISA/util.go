@@ -3,6 +3,7 @@ package ScratchISA
 import (
 	"math"
 	"slices"
+	"time"
 
 	"github.com/davecgh/go-spew/spew"
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -50,6 +51,7 @@ type Context struct {
 	CollisionRequests     chan CollisionRequest
 	OrderedRender         []*ScratchSprite
 	PenOps                []PenOp
+	LastTimerCheck        time.Time
 }
 
 type PenOpKind int
@@ -90,6 +92,9 @@ func DrawPenLayer(context *Context) {
 		case op.Opcode == PenOpClear:
 			rl.ClearBackground(rl.Blank)
 		case op.Opcode == PenOpLine:
+			if op.From == op.To {
+				return true
+			}
 			rl.DrawCircleV(op.From, float32(op.Size)/2.0, op.Colour)
 			rl.DrawCircleV(op.To, float32(op.Size)/2.0, op.Colour)
 			rl.DrawLineEx(op.From, op.To, float32(op.Size), op.Colour)

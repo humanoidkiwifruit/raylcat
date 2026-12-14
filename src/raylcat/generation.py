@@ -147,6 +147,8 @@ class Generation:
     ) -> str:
         context_declaration = (
             f"context := {self.scratchISA_prefix}.Context{{ "
+            + "\nTimer: 0.0, "
+            + "\nLastTimerCheck: time.Now(), "
             + f"\nSprites: map[string]*{self.scratchISA_prefix}.ScratchSprite{{\n"
         )
 

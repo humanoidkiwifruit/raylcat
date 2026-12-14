@@ -3,6 +3,7 @@ package ScratchISA
 import (
 	"fmt"
 	"math"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -59,9 +60,12 @@ func Sensing_mousedown() bool {
 	return rl.IsMouseButtonDown(rl.MouseLeftButton)
 }
 func Sensing_resettimer(context *Context) {
-	context.Timer = 0
+	context.Timer = 0.0
+	context.LastTimerCheck = time.Now()
 }
 func Sensing_timer(context *Context) ScratchValue {
+	context.Timer += time.Since(context.LastTimerCheck).Seconds()
+	context.LastTimerCheck = time.Now()
 	return ValueFromFloat64(context.Timer)
 }
 
