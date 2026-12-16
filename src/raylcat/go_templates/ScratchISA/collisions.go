@@ -2,13 +2,18 @@ package ScratchISA
 
 import (
 	"fmt"
+	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-var CollisionsRenderTarget rl.RenderTexture2D //Keep target between runs (performance, no need to reallocate)
-var magentaShader rl.Shader                   //Shader to render sprites using when doing collisions
-var redShader rl.Shader                       //Shader to draw the
+var SpriteSpriteCollisionsRenderTarget rl.RenderTexture2D //For use in sprite-sprite collisions
+var SpriteSpriteColTargetWidth int32
+var SpriteSpriteColTargetHeight int32
+
+var PointCollisionsRenderTarget rl.RenderTexture2D //For use in point collisions
+var magentaShader rl.Shader                        //Shader to render sprites using when doing collisions
+var redShader rl.Shader                            //Shader to draw the
 var greenShader rl.Shader
 
 type drawMode int
@@ -39,7 +44,8 @@ type CollisionRequest struct {
 
 // Set up and allocate everything needed for collisions. Remember to call CloseCollisions()
 func InitCollisions() {
-	CollisionsRenderTarget = rl.LoadRenderTexture(int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()))
+	PointCollisionsRenderTarget = rl.LoadRenderTexture(int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()))
+	SpriteSpriteCollisionsRenderTarget = rl.LoadRenderTexture(1, 1)
 	magentaShader = rl.LoadShader("", "perfectmagenta.frag")
 	redShader = rl.LoadShader("", "redshader.frag")
 	greenShader = rl.LoadShader("", "greenshader.frag")
@@ -50,7 +56,8 @@ func CloseCollisions() {
 	rl.UnloadShader(magentaShader)
 	rl.UnloadShader(redShader)
 	rl.UnloadShader(greenShader)
-	rl.UnloadRenderTexture(CollisionsRenderTarget)
+	rl.UnloadRenderTexture(SpriteSpriteCollisionsRenderTarget)
+	rl.UnloadRenderTexture(PointCollisionsRenderTarget)
 }
 
 func ProcessCollisionRequest(context *Context, req CollisionRequest) {
@@ -85,20 +92,28 @@ func pointHits(
 
 func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 	spriteA_AABB, spriteB_AABB := spriteAABB(spriteA), spriteAABB(spriteB)
-	if !doAABBsOverlap(spriteA_AABB, spriteB_AABB) {
-		//fmt.Println("short circuited")
+	overlap, ok := findOverlapRegion(spriteA_AABB, spriteB_AABB)
+	if !ok {
 		return false
 	}
-	//fmt.Println("falling back to gpu")
 
-	rl.BeginTextureMode(CollisionsRenderTarget) //Draw to the shared target
+	width := int32(math.Ceil(overlap.Right - overlap.Left))
+	height := int32(math.Ceil(overlap.Top - overlap.Bottom))
+	if width <= 0 || height <= 0 {
+		return false
+	}
+	ensureSpriteSpriteCollisionTargetSize(width, height)
+	rl.BeginTextureMode(SpriteSpriteCollisionsRenderTarget) //Draw to the shared target
 
 	{
 		rl.ClearBackground(rl.Blank)
 
 		rl.BeginShaderMode(redShader) //Draw the first sprite on the red channel
 		{
-			DrawSprite(spriteA)
+			offsetX := -float64(rl.GetScreenWidth())/2 - overlap.Left
+			offsetY := overlap.Top - float64(rl.GetScreenHeight())/2
+
+			drawSpriteOffset(spriteA, float64(offsetX), float64(offsetY))
 		}
 		rl.EndShaderMode()
 
@@ -106,7 +121,10 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 		{
 			rl.BeginShaderMode(greenShader) //Draw in green channel
 			{
-				DrawSprite(spriteB)
+				offsetX := -float64(rl.GetScreenWidth())/2 - overlap.Left
+				offsetY := overlap.Top - float64(rl.GetScreenHeight())/2
+
+				drawSpriteOffset(spriteB, float64(offsetX), float64(offsetY))
 			}
 			rl.EndShaderMode()
 		}
@@ -114,27 +132,15 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 	}
 	rl.EndTextureMode()
 
-	img := rl.LoadImageFromTexture(CollisionsRenderTarget.Texture)
+	img := rl.LoadImageFromTexture(SpriteSpriteCollisionsRenderTarget.Texture)
 	defer rl.UnloadImage(img)
-
-	//Get a screenshot of only spriteB in queryColour stamped onto blank background
 
 	pixels := rl.LoadImageColors(img)
 	defer rl.UnloadImageColors(pixels)
-	overlap, ok := findOverlapRegion(spriteA_AABB, spriteB_AABB)
-	if ok {
-		for y := overlap.Bottom; y < overlap.Top; y++ {
-			for x := overlap.Left; x < overlap.Right; x++ {
-				texX := x + float64(rl.GetScreenWidth())/2
-				texY := float64(img.Height)/2 + y                                                    //Weird opengl coordinate stuff
-				if texX < 0 || texY < 0 || texX > float64(img.Width) || texY > float64(img.Height) { //Check if anything is out of bounds, prevent crashes
-					continue
-				}
-				pix := pixels[int32(texY)*(img.Width)+int32(texX)] //Get the row then add our x
-				if pix.R == 255 && pix.G == 255 {                  //If a pixel has red and green...
-					return true
-				}
-			}
+	for _, pix := range pixels {
+
+		if pix.R == 255 && pix.G == 255 {
+			return true
 		}
 	}
 	return false //No collision
@@ -146,7 +152,7 @@ func drawToCollisionTarget(
 	sprite *ScratchSprite,
 	mode drawMode,
 ) *rl.Image {
-	rl.BeginTextureMode(CollisionsRenderTarget)
+	rl.BeginTextureMode(PointCollisionsRenderTarget)
 
 	switch mode {
 	case shadedSprite: //Shade a sprites
@@ -160,7 +166,7 @@ func drawToCollisionTarget(
 
 	rl.EndTextureMode()
 
-	return rl.LoadImageFromTexture(CollisionsRenderTarget.Texture)
+	return rl.LoadImageFromTexture(PointCollisionsRenderTarget.Texture)
 }
 
 func drawSpritesAndStageWithShadedSprite(
@@ -190,5 +196,20 @@ func drawShadedStageWithSprites(context *Context) {
 
 	for _, sprite := range context.OrderedRender {
 		DrawSprite(sprite)
+	}
+}
+
+func ensureSpriteSpriteCollisionTargetSize(w, h int32) {
+	if SpriteSpriteColTargetWidth == w && SpriteSpriteColTargetHeight == h {
+		return
+	} else {
+		rl.UnloadRenderTexture(SpriteSpriteCollisionsRenderTarget)
+		SpriteSpriteCollisionsRenderTarget = rl.LoadRenderTexture(
+			w,
+			h,
+		)
+		SpriteSpriteColTargetWidth = w
+		SpriteSpriteColTargetHeight = h
+		return
 	}
 }

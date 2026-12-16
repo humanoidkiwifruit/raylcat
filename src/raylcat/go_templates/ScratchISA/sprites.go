@@ -71,13 +71,17 @@ func (stage *ScratchStage) GetLists() map[string][]ScratchValue {
 }
 
 func DrawSprite(sprite *ScratchSprite) {
+	drawSpriteOffset(sprite, 0, 0)
+}
+
+func drawSpriteOffset(sprite *ScratchSprite, offsetX, offsetY float64) {
 	screen_w := rl.GetScreenWidth()
 	screen_h := rl.GetScreenHeight()
 	texture := getActiveTexture(sprite)
 
 	//Convert scratch coords & rotation into raylib terms
-	rl_x := float64(screen_w)/2 + sprite.X
-	rl_y := float64(screen_h)/2 - sprite.Y
+	rl_x := float64(screen_w)/2 + sprite.X + offsetX
+	rl_y := float64(screen_h)/2 - sprite.Y + offsetY
 	rl_rotation := sprite.Direction - 90
 	rl_scale := sprite.Size / 100
 

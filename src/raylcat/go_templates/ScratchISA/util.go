@@ -278,12 +278,26 @@ type AABB struct {
 
 func spriteAABB(sprite *ScratchSprite) AABB {
 	tex := getActiveTexture(sprite)
-	largestDimm := math.Hypot(float64(tex.Width), float64(tex.Height)) * (sprite.Size / 100) * 0.5 //Scratch textures are stored at double scale for some reason, hence the *0.5
+
+	scale := sprite.Size / 100.0
+
+	// Scratch uses double scale textures hence the 0.5
+	halfW := float64(tex.Width) * 0.25 * scale
+	halfH := float64(tex.Height) * 0.25 * scale
+
+	angle := (sprite.Direction - 90) * math.Pi / 180.0 // radians
+	cosAngle := math.Abs(math.Cos(angle))
+	sinAngle := math.Abs(math.Sin(angle))
+
+	// Calculate the rotated rectangle's half-extents.
+	extentX := cosAngle*halfW + sinAngle*halfH
+	extentY := sinAngle*halfW + cosAngle*halfH
+
 	return AABB{
-		Left:   sprite.X - largestDimm/2.0,
-		Right:  sprite.X + largestDimm/2.0,
-		Top:    sprite.Y + largestDimm/2.0,
-		Bottom: sprite.Y - largestDimm/2.0,
+		Left:   sprite.X - extentX,
+		Right:  sprite.X + extentX,
+		Top:    sprite.Y + extentY,
+		Bottom: sprite.Y - extentY,
 	}
 }
 
