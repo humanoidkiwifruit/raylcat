@@ -107,24 +107,39 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 	spriteACostume := spriteA.Costumes[spriteA.CostumeNumber-1]
 	spriteBCostume := spriteB.Costumes[spriteB.CostumeNumber-1]
 
+	spriteAAngleRad := (spriteA.Direction - 90) * (math.Pi / 180)
+	spriteBAngleRad := (spriteB.Direction - 90) * (math.Pi / 180)
+
+	spriteACos := math.Cos(spriteAAngleRad)
+	spriteASin := math.Sin(spriteAAngleRad)
+
+	spriteBCos := math.Cos(spriteBAngleRad)
+	spriteBSin := math.Sin(spriteBAngleRad)
+
+	spriteAScale := 2 / (spriteA.Size / 100)
+	spriteBScale := 2 / (spriteB.Size / 100)
+
 	for cartY := int(math.Floor(overlap.Bottom)); cartY < int(math.Ceil(overlap.Top)); cartY++ {
 		for cartX := int(math.Floor(overlap.Left)); cartX < int(math.Ceil(overlap.Right)); cartX++ {
-			spriteALocalCartY := float64(cartY) - (spriteA.Y)
-			spriteALocalCartX := float64(cartX) - (spriteA.X)
+			spriteATexCartY := float64(cartY) - (spriteA.Y)
+			spriteATexCartX := float64(cartX) - (spriteA.X)
 
-			spriteBLocalCartY := float64(cartY) - (spriteB.Y)
-			spriteBLocalCartX := float64(cartX) - (spriteB.X)
+			spriteBTexCartY := float64(cartY) - (spriteB.Y)
+			spriteBTexCartX := float64(cartX) - (spriteB.X)
 
-			spriteATexX := (float64(spriteACostume.Texture.Width) / 2) + spriteALocalCartX*(2/(spriteA.Size/100))
-			spriteATexY := (float64(spriteACostume.Texture.Height) / 2) - spriteALocalCartY*(2/(spriteA.Size/100))
+			spriteATexCartXRot := spriteATexCartX*(spriteACos) - spriteATexCartY*spriteASin
+			spriteATexCartYRot := spriteATexCartX*spriteASin + spriteATexCartY*spriteACos
 
-			spriteBTexX := int((float64(spriteBCostume.Texture.Width) / 2) + spriteBLocalCartX*2/(spriteB.Size/100))
-			spriteBTexY := int((float64(spriteBCostume.Texture.Height) / 2) - spriteBLocalCartY*2/(spriteB.Size/100))
+			spriteBTexCartXRot := spriteBTexCartX*spriteBCos - spriteBTexCartY*spriteBSin
+			spriteBTexCartYRot := spriteBTexCartX*spriteBSin + spriteBTexCartY*spriteBCos
 
-			spriteAPix := getColourFromSprite(spriteA, int(spriteATexX), int(spriteATexY))
-			spriteBPix := getColourFromSprite(spriteB, int(spriteBTexX), int(spriteBTexY))
+			spriteATexX := (float64(spriteACostume.Texture.Width) / 2) + spriteATexCartXRot*spriteAScale
+			spriteATexY := (float64(spriteACostume.Texture.Height) / 2) - spriteATexCartYRot*spriteAScale
 
-			if spriteAPix.A > 0 && spriteBPix.A > 0 {
+			spriteBTexX := (float64(spriteBCostume.Texture.Width) / 2) + spriteBTexCartXRot*spriteBScale
+			spriteBTexY := (float64(spriteBCostume.Texture.Height) / 2) - spriteBTexCartYRot*spriteBScale
+
+			if getColourFromSprite(spriteA, int(spriteATexX), int(spriteATexY)).A > 0 && getColourFromSprite(spriteB, int(spriteBTexX), int(spriteBTexY)).A > 0 {
 				return true
 			}
 		}
@@ -254,7 +269,7 @@ func findOverlapRegion(a, b AABB) (AABB, bool) {
 func getColourFromSprite(sprite *ScratchSprite, x int, y int) rl.Color {
 	costume := sprite.Costumes[sprite.CostumeNumber-1]
 	if x >= int(costume.Texture.Width) || y >= int(costume.Texture.Height) || y < 0 || x < 0 {
-		// error in getting colour, this sometimes happens because we haven't sorted out rotation in the new collision algorithm yet
+		// error in getting colour, this happened when we didn't have rotation in collision detection
 		return rl.Blank
 	}
 	return costume.Colours[y*int(costume.Texture.Width)+x]
