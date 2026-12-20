@@ -78,7 +78,8 @@ def parse_blocks(blocks_dict: dict[str, dict[str, Any]]) -> dict[str, ScratchBlo
     """Parse a target's blocks to dict of strings -> ScratchBlocks"""
     blocks: dict[str, ScratchBlock] = {}
     for key, value in blocks_dict.items():
-        blocks[key] = parse_block(value)
+        if isinstance(value, dict):
+            blocks[key] = parse_block(value)
     return blocks
 
 
@@ -465,7 +466,7 @@ class Parser:
                         possible_declaration_block.next is not None
                         and possible_declaration_block.inputs is not None
                     ), (
-                        f"Custom block {k} procedure definition lacks field(s) therefore is invalid"
+                        f"Custom block {k} procedure definition lacks next or input(s) therefore is invalid"
                     )
                     prototype_block_id: str = str(
                         possible_declaration_block.inputs["custom_block"][1]
@@ -475,16 +476,12 @@ class Parser:
                         prototype_block.mutation is not None
                         and prototype_block.inputs is not None
                     ), (
-                        f"Custom block {k} procedure definition lacks field(s) therefore is invalid"
+                        f"Custom block {k} prototype block lacks inputs or mutation(s) therefore is invalid"
                     )
                     custom_block_inputs: list[CustomBlockInput] = []
                     for i, prototype_input in enumerate(
                         json.loads(prototype_block.mutation["argumentids"])
                     ):
-                        input_block = target.blocks[prototype_input[1]]
-                        assert input_block.fields is not None, (
-                            "prototype block does not have a fields attribute"
-                        )
                         custom_block_inputs.append(
                             CustomBlockInput(
                                 name=json.loads(

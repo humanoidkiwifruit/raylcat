@@ -52,7 +52,11 @@ class Workspace:
                 if item.suffix == ".svg":
                     logger.debug(f"rasterising svg {item}")
                     output_path = self.assets_dir / item.with_suffix(".png").name
-                    _ = cairosvg.svg2png(url=item, write_to=str(output_path), scale=2)
+                    try:
+                        _ = cairosvg.svg2png(url=item, write_to=str(output_path), scale=2)
+                    except:
+                        logger.error("Empty SVG costume, falling back to defualt svg")
+                        _ = cairosvg.svg2png(bytestring= """<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg"></svg>""".encode('utf-8'), write_to=str(output_path))
 
     def write_main_go(self, main_go_str: str):
         """Write the provided string to the main.go file."""
