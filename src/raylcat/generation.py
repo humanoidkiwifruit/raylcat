@@ -84,7 +84,7 @@ class Generation:
             + "}"
         )
 
-    def generate_texture_declarations(self, sprite: ParsedTarget) -> list[str]:
+    def generate_costume_image_declarations(self, sprite: ParsedTarget) -> list[str]:
         texture_declarations: list[str] = []
         for index, costume in enumerate(sprite.costumes):
             # make all textures *.png as they will have been converted by now
@@ -102,7 +102,8 @@ class Generation:
 
             else:
                 texture_declarations.append(
-                    f"{texture_go_name} := rl.LoadTexture(`assets/{texture_filename}`)\n"
+                    f"{texture_go_name}_image := rl.LoadImage(`assets/{texture_filename}`)\n"
+                    f"{texture_go_name} := rl.LoadTextureFromImage({texture_go_name}_image)\n"
                     + f"defer rl.UnloadTexture({texture_go_name})\n"
                 )  # Grabs the image from a filename
 
@@ -114,7 +115,8 @@ class Generation:
             costume_declarations.append(
                 "{"
                 + f"Name: {json.dumps(str(costume.name), ensure_ascii=False)}, "
-                + f" Texture: {util.generate_texture_name(sprite.name, index)}"
+                + f" Texture: rl.LoadTextureFromImage({util.generate_texture_name(sprite.name, index)}_image), "
+                + f"Colours : rl.LoadImageColors({util.generate_texture_name(sprite.name, index)}_image), "
                 + "}"
             )
         return costume_declarations
@@ -181,7 +183,7 @@ class Generation:
     def generate_stage(self, stage: ParsedStage) -> TranspiledStage:
         """Transpile the stage, ready for populating the template"""
         go_sprite_object_declaration = self.generate_stage_object_declaration(stage)
-        texture_declarations = self.generate_texture_declarations(stage)
+        texture_declarations = self.generate_costume_image_declarations(stage)
         transpiled_sprite_image_vars: list[str] = (
             self.generate_image_vars(stage) if self.embed_assets else []
         )
@@ -195,7 +197,7 @@ class Generation:
     def generate_sprite(self, sprite: ParsedSprite) -> TranspiledSprite:
         """Transpile a sprite, ready for populating the template"""
         go_sprite_object_declaration = self.generate_sprite_object_declaration(sprite)
-        texture_declarations = self.generate_texture_declarations(sprite)
+        texture_declarations = self.generate_costume_image_declarations(sprite)
         transpiled_sprite_image_vars: list[str] = (
             self.generate_image_vars(sprite) if self.embed_assets else []
         )

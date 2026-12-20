@@ -12,6 +12,7 @@ type ScratchTarget interface {
 type Costume struct {
 	Name    string
 	Texture rl.Texture2D
+	Colours []rl.Color
 }
 
 type ScratchSprite struct {

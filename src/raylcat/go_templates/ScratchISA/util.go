@@ -85,13 +85,12 @@ func UnloadPenLayer() {
 func DrawPenLayer(context *Context) {
 	rl.BeginTextureMode(penLayerRenderTarget)
 	context.PenOps = slices.DeleteFunc(context.PenOps, func(op PenOp) bool { //Using deletefunc because it is the only method that isn't ugly as hell
-		//fmt.Println("op: ", op)
-		switch {
-		case op.Opcode == PenOpStamp:
+		switch op.Opcode {
+		case PenOpStamp:
 			DrawSprite(&op.Sprite)
-		case op.Opcode == PenOpClear:
+		case PenOpClear:
 			rl.ClearBackground(rl.Blank)
-		case op.Opcode == PenOpLine:
+		case PenOpLine:
 			if op.From == op.To {
 				return true
 			}
@@ -267,56 +266,4 @@ func PenDataToRGB(sprite *ScratchSprite) rl.Color {
 		B: uint8(math.Round((b + m) * 255)),
 		A: 255,
 	}
-}
-
-type AABB struct {
-	Left   float64
-	Right  float64
-	Top    float64
-	Bottom float64
-}
-
-func spriteAABB(sprite *ScratchSprite) AABB {
-	tex := getActiveTexture(sprite)
-
-	scale := sprite.Size / 100.0
-
-	// Scratch uses double scale textures hence the 0.5
-	halfW := float64(tex.Width) * 0.25 * scale
-	halfH := float64(tex.Height) * 0.25 * scale
-
-	angle := (sprite.Direction - 90) * math.Pi / 180.0 // radians
-	cosAngle := math.Abs(math.Cos(angle))
-	sinAngle := math.Abs(math.Sin(angle))
-
-	// Calculate the rotated rectangle's half-extents.
-	extentX := cosAngle*halfW + sinAngle*halfH
-	extentY := sinAngle*halfW + cosAngle*halfH
-
-	return AABB{
-		Left:   sprite.X - extentX,
-		Right:  sprite.X + extentX,
-		Top:    sprite.Y + extentY,
-		Bottom: sprite.Y - extentY,
-	}
-}
-
-func doAABBsOverlap(a, b AABB) bool {
-	return a.Left < b.Right &&
-		a.Right > b.Left &&
-		a.Top > b.Bottom &&
-		a.Bottom < b.Top
-}
-
-func findOverlapRegion(a, b AABB) (AABB, bool) {
-	if !doAABBsOverlap(a, b) {
-		return AABB{}, false
-	}
-	region := AABB{
-		Left:   math.Max(a.Left, b.Left),
-		Right:  math.Min(a.Right, b.Right),
-		Top:    math.Min(a.Top, b.Top),
-		Bottom: math.Max(a.Bottom, b.Bottom),
-	}
-	return region, true
 }

@@ -2,7 +2,7 @@
 
 A work-in-progress transpiler for Scratch 3 (.sb3) projects, translating them to Go code then native machine code.
 [Raylib-go](https://github.com/gen2brain/raylib-go) is used for rendering, transpilation logic is written in python, output code is pure Go.
-This project has very little testing (consisting of essentially "does it compile my example sb3 correctly"), and development currently happens on Fedora 44, in case that's relevant. Most linux distros should be fine (given that the dependencies are installed), but keep in mind that other platforms are untested (although contributions to fix this are welcome!). Also, it HATES empty sprites, so don't use those.
+This project has very little testing (consisting of essentially "does it compile my example sb3 correctly"), and development currently happens on Fedora 44, in case that's relevant. Most linux distros should be fine (given that the dependencies are installed), but keep in mind that other platforms are untested (although contributions to fix this are welcome!). Also, it hates empty costume images, boolean inputs to functions, and non-centred rotation centres, so don't use those.
 
 ## Requirements
 

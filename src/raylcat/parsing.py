@@ -1,3 +1,4 @@
+import json
 import logging
 from typing import Any
 
@@ -477,20 +478,19 @@ class Parser:
                         f"Custom block {k} procedure definition lacks field(s) therefore is invalid"
                     )
                     custom_block_inputs: list[CustomBlockInput] = []
-                    for k, prototype_input in prototype_block.inputs.items():
+                    for i, prototype_input in enumerate(
+                        json.loads(prototype_block.mutation["argumentids"])
+                    ):
                         input_block = target.blocks[prototype_input[1]]
                         assert input_block.fields is not None, (
                             "prototype block does not have a fields attribute"
                         )
                         custom_block_inputs.append(
                             CustomBlockInput(
-                                name=input_block.fields["VALUE"][0],
-                                type=(
-                                    ValueType.SCRATCH_VALUE
-                                    if input_block.opcode
-                                    == "argument_reporter_string_number"
-                                    else ValueType.BOOLEAN
-                                ),
+                                name=json.loads(
+                                    prototype_block.mutation["argumentnames"]
+                                )[i],
+                                type=(ValueType.SCRATCH_VALUE),
                             )
                         )
                     declarations.append(
