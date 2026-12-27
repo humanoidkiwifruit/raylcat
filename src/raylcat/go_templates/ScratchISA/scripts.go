@@ -47,10 +47,13 @@ func HandleKeyPressHatBlocks(context *Context) {
 }
 
 func HandleClickedHatBlocks(context *Context) {
+	if !rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		return
+	}
 	for _, sprite := range context.Sprites {
 		for _, script := range sprite.Scripts {
 			if script.Hat.Opcode == Clicked {
-				if pointHits(context, rl.Vector2{X: float32(Sensing_mousex().NumberValue), Y: float32(Sensing_mousey().NumberValue)}, shadedSprite, sprite) && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+				if pointHits(rl.Vector2{X: float32(Sensing_mousex().NumberValue), Y: float32(Sensing_mousey().NumberValue)}, sprite) {
 					spawnSpriteScript(context, sprite, script)
 				}
 			}
@@ -58,9 +61,8 @@ func HandleClickedHatBlocks(context *Context) {
 	}
 	for _, script := range context.Stage.Scripts {
 		if script.Hat.Opcode == Clicked {
-			if pointHits(context, rl.Vector2{X: float32(Sensing_mousex().NumberValue), Y: float32(Sensing_mousey().NumberValue)}, shadedStage, nil) && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-				spawnStageScript(context, script)
-			}
+			//For now we will just assume that any and all clicked blocks will return true for the stage
+			spawnStageScript(context, script)
 		}
 	}
 
@@ -125,8 +127,6 @@ func RunScripts(context *Context) {
 			select {
 			case <-control.RelinquishChan: //Script is finished for now, yielding to the scheduler
 				break ThisRequests
-			case req := <-context.CollisionRequests: //Script needs to perform collision detection
-				ProcessCollisionRequest(context, req)
 			case req := <-control.BroadcastRequest: //Script needs to perform a broadcast
 				ProcessBroadcastRequest(context, req)
 			case <-control.DoneChan: //The script has finished its last block

@@ -27,8 +27,6 @@ func main() {
 	//TEMPLATING:SPRITE_OBJECTS
 	//TEMPLATING:INSTANTIATE_CONTEXT
 
-	scratch.InitCollisions()
-	defer scratch.CloseCollisions()
 
 	scratch.LoadPenLayer()
 	defer scratch.UnloadPenLayer()

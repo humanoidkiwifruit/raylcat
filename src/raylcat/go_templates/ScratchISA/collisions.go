@@ -1,95 +1,43 @@
 package ScratchISA
 
 import (
-	"fmt"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-var SpriteSpriteCollisionsRenderTarget rl.RenderTexture2D //For use in sprite-sprite collisions
-var SpriteSpriteColTargetWidth int32
-var SpriteSpriteColTargetHeight int32
-
-var PointCollisionsRenderTarget rl.RenderTexture2D //For use in point collisions
-var magentaShader rl.Shader                        //Shader to render sprites using when doing collisions
-var redShader rl.Shader                            //Shader to draw the
-var greenShader rl.Shader
-
-type drawMode int
-
-const (
-	//Draw everything and shade a sprite
-	shadedSprite = iota
-	//Draw everything and shade the stage
-	shadedStage
-)
-
-type SpritesCollisionRequest struct {
-	SpriteA  *ScratchSprite
-	SpriteB  *ScratchSprite
-	Response chan bool
-}
-
-type PointCollisionRequest struct {
-	Point    rl.Vector2
-	Sprite   *ScratchSprite
-	Response chan bool
-}
-
-type CollisionRequest struct {
-	Sprites *SpritesCollisionRequest
-	Point   *PointCollisionRequest
-}
-
-// Set up and allocate everything needed for collisions. Remember to call CloseCollisions()
-func InitCollisions() {
-	PointCollisionsRenderTarget = rl.LoadRenderTexture(int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()))
-	SpriteSpriteCollisionsRenderTarget = rl.LoadRenderTexture(1, 1)
-	magentaShader = rl.LoadShader("", "perfectmagenta.frag")
-	redShader = rl.LoadShader("", "redshader.frag")
-	greenShader = rl.LoadShader("", "greenshader.frag")
-}
-
-// Deconstruct everything needed for collisions
-func CloseCollisions() {
-	rl.UnloadShader(magentaShader)
-	rl.UnloadShader(redShader)
-	rl.UnloadShader(greenShader)
-	rl.UnloadRenderTexture(SpriteSpriteCollisionsRenderTarget)
-	rl.UnloadRenderTexture(PointCollisionsRenderTarget)
-}
-
-func ProcessCollisionRequest(context *Context, req CollisionRequest) {
-	if req.Point != nil { //It's a point collision request
-		result := pointHits(context, rl.Vector2{X: req.Point.Point.X, Y: req.Point.Point.Y}, shadedSprite, req.Point.Sprite)
-		req.Point.Response <- result
-	}
-	if req.Sprites != nil { //It's a sprite-sprite collision request
-		result := spritesCollide(req.Sprites.SpriteA, req.Sprites.SpriteB)
-		req.Sprites.Response <- result
-
-	}
-}
-
-// /Point collides with sprite, with drawing mode
 func pointHits(
-	context *Context,
 	point rl.Vector2,
-	mode drawMode,
 	sprite *ScratchSprite,
 ) bool {
-	x, y := ScratchCoordsToScreenCoords(point.X, point.Y)
+	sprite_AABB := spriteAABB(sprite)
+	cartX := float64(point.X)
+	cartY := float64(point.Y)
 
-	img := drawToCollisionTarget(context, sprite, mode)
-	defer rl.UnloadImage(img)
+	if cartX < sprite_AABB.Left || cartX > sprite_AABB.Right || cartY < sprite_AABB.Bottom || cartY > sprite_AABB.Top {
+		return false
+	}
 
-	screenY := int32(rl.GetScreenHeight() - 1 - int(y))
-	pointColour := rl.GetImageColor(*img, int32(x), screenY)
+	spriteCostume := sprite.Costumes[sprite.CostumeNumber-1]
 
-	return pointColour == rl.Magenta
+	spriteAngleRad := (sprite.Direction - 90) * (math.Pi / 180)
+
+	spriteCos := math.Cos(spriteAngleRad)
+	spriteSin := math.Sin(spriteAngleRad)
+
+	spriteScale := 2 / (sprite.Size / 100)
+
+	spriteTexCartY := cartY - sprite.Y
+	spriteTexCartX := cartX - sprite.X
+
+	spriteTexCartXRot := spriteTexCartX*spriteCos - spriteTexCartY*spriteSin
+	spriteTexCartYRot := spriteTexCartX*spriteSin + spriteTexCartY*spriteCos
+
+	spriteTexX := (float64(spriteCostume.Texture.Width) / 2) + spriteTexCartXRot*spriteScale
+	spriteTexY := (float64(spriteCostume.Texture.Height) / 2) - spriteTexCartYRot*spriteScale
+
+	return getColourFromSprite(sprite, int(spriteTexX), int(spriteTexY)).A > 0
 }
-
 func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 	spriteA_AABB, spriteB_AABB := spriteAABB(spriteA), spriteAABB(spriteB)
 	overlap, ok := findOverlapRegion(spriteA_AABB, spriteB_AABB)
@@ -120,11 +68,11 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 	spriteBScale := 2 / (spriteB.Size / 100)
 
 	for cartY := int(math.Floor(overlap.Bottom)); cartY < int(math.Ceil(overlap.Top)); cartY++ {
+		spriteBTexCartY := float64(cartY) - (spriteB.Y)
+		spriteATexCartY := float64(cartY) - (spriteA.Y)
 		for cartX := int(math.Floor(overlap.Left)); cartX < int(math.Ceil(overlap.Right)); cartX++ {
-			spriteATexCartY := float64(cartY) - (spriteA.Y)
 			spriteATexCartX := float64(cartX) - (spriteA.X)
 
-			spriteBTexCartY := float64(cartY) - (spriteB.Y)
 			spriteBTexCartX := float64(cartX) - (spriteB.X)
 
 			spriteATexCartXRot := spriteATexCartX*(spriteACos) - spriteATexCartY*spriteASin
@@ -145,74 +93,6 @@ func spritesCollide(spriteA, spriteB *ScratchSprite) bool {
 		}
 	}
 	return false //No collision
-}
-
-// Stamp a sprite or the stage onto a magenta background. *Only for use by point collisions*
-func drawToCollisionTarget(
-	context *Context,
-	sprite *ScratchSprite,
-	mode drawMode,
-) *rl.Image {
-	rl.BeginTextureMode(PointCollisionsRenderTarget)
-
-	switch mode {
-	case shadedSprite: //Shade a sprites
-		drawSpritesAndStageWithShadedSprite(context, sprite)
-
-	case shadedStage: //Shade the stage
-		drawShadedStageWithSprites(context)
-	default:
-		fmt.Println("bad input to drawToCollisionTarget")
-	}
-
-	rl.EndTextureMode()
-
-	return rl.LoadImageFromTexture(PointCollisionsRenderTarget.Texture)
-}
-
-func drawSpritesAndStageWithShadedSprite(
-	context *Context,
-	shadedSprite *ScratchSprite,
-) {
-	rl.ClearBackground(rl.White)
-	DrawStage(context.Stage)
-
-	for _, sprite := range context.OrderedRender {
-		if sprite == shadedSprite {
-			rl.BeginShaderMode(magentaShader)
-			DrawSprite(sprite)
-			rl.EndShaderMode()
-		} else {
-			DrawSprite(sprite)
-		}
-	}
-}
-
-func drawShadedStageWithSprites(context *Context) {
-	rl.ClearBackground(rl.White)
-
-	rl.BeginShaderMode(magentaShader)
-	DrawStage(context.Stage)
-	rl.EndShaderMode()
-
-	for _, sprite := range context.OrderedRender {
-		DrawSprite(sprite)
-	}
-}
-
-func ensureSpriteSpriteCollisionTargetSize(w, h int32) {
-	if SpriteSpriteColTargetWidth == w && SpriteSpriteColTargetHeight == h {
-		return
-	} else {
-		rl.UnloadRenderTexture(SpriteSpriteCollisionsRenderTarget)
-		SpriteSpriteCollisionsRenderTarget = rl.LoadRenderTexture(
-			w,
-			h,
-		)
-		SpriteSpriteColTargetWidth = w
-		SpriteSpriteColTargetHeight = h
-		return
-	}
 }
 
 type AABB struct {

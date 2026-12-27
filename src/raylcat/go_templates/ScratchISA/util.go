@@ -48,7 +48,6 @@ type Context struct {
 	Stage                 *ScratchStage
 	Timer                 float64 //timer needs to be updated in the main loop
 	RunningScriptControls []ScratchScriptControl
-	CollisionRequests     chan CollisionRequest
 	OrderedRender         []*ScratchSprite
 	PenOps                []PenOp
 	LastTimerCheck        time.Time

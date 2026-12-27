@@ -164,7 +164,6 @@ class Generation:
         context_declaration += (
             "},\n"
             + f" Stage: &{stage.name}, \n"
-            + f"CollisionRequests: make(chan {self.scratchISA_prefix}.CollisionRequest),\n"
             + f" OrderedRender: []*{self.scratchISA_prefix}.ScratchSprite{{\n"
         )
         go_ordered_render_sprites: list[str] = [""] * len(sprites)

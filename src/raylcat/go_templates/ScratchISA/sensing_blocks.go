@@ -10,13 +10,7 @@ import (
 
 func Sensing_touchingobject(context *Context, sprite *ScratchSprite, touchingobjectmenu ScratchValue) bool {
 	if touchingobjectmenu.StringValue == "_mouse_" {
-		response := make(chan bool)
-		context.CollisionRequests <- CollisionRequest{Point: &PointCollisionRequest{
-			Point:    rl.Vector2{X: float32(Sensing_mousex().NumberValue), Y: float32(Sensing_mousey().NumberValue)},
-			Sprite:   sprite,
-			Response: response,
-		}}
-		return <-response
+		return pointHits(rl.Vector2{X: float32(Sensing_mousex().NumberValue), Y: float32(Sensing_mousey().NumberValue)}, sprite)
 	} else {
 		spriteB := context.Sprites[touchingobjectmenu.StringValue]
 		if spriteB == nil {
