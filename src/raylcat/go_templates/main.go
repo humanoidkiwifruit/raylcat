@@ -11,7 +11,7 @@ import (
 
 //TEMPLATING:CUSTOM_BLOCK_DECLARATIONS
 
-// TEMPLATING:IMAGES
+//TEMPLATING:IMAGES
 var _ = rand.New //Present in order to silence go's stupid "unused import" compiler error
 var _ = time.Now
 

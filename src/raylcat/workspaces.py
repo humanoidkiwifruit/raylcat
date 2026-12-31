@@ -74,7 +74,7 @@ class Workspace:
         stage_width: int,
         stage_height: int,
         draw_framerate: bool,
-        transpiled_sprite_image_vars: list[list[str]],
+        transpiled_sprite_byte_embeddings: list[list[str]],
     ) -> str:
         """Populate the main.go template with the provided arguments to a string."""
         with (
@@ -105,7 +105,7 @@ class Workspace:
         main_go_file_str = main_go_file_str.replace(
             "//TEMPLATING:IMAGES",
             "\n".join(
-                [item for sublist in transpiled_sprite_image_vars for item in sublist]
+                [item for sublist in transpiled_sprite_byte_embeddings for item in sublist]
             ),
         )
 

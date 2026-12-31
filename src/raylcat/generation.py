@@ -115,7 +115,7 @@ class Generation:
             costume_declarations.append(
                 "{"
                 + f"Name: {json.dumps(str(costume.name), ensure_ascii=False)}, "
-                + f" Texture: rl.LoadTextureFromImage({util.generate_texture_name(sprite.name, index)}_image), "
+                + f" Texture: {util.generate_texture_name(sprite.name, index)}, "
                 + f"Colours : rl.LoadImageColors({util.generate_texture_name(sprite.name, index)}_image), "
                 + "}"
             )
@@ -184,13 +184,13 @@ class Generation:
         go_sprite_object_declaration = self.generate_stage_object_declaration(stage)
         texture_declarations = self.generate_costume_image_declarations(stage)
         transpiled_sprite_image_vars: list[str] = (
-            self.generate_image_vars(stage) if self.embed_assets else []
+            self.generate_byte_embeddings(stage) if self.embed_assets else []
         )
         return TranspiledStage(
             name=stage.name,
             go_sprite_object_declaration=go_sprite_object_declaration,
             texture_declarations=texture_declarations,
-            transpiled_sprite_image_vars=transpiled_sprite_image_vars,
+            texture_byte_embeddings=transpiled_sprite_image_vars,
         )
 
     def generate_sprite(self, sprite: ParsedSprite) -> TranspiledSprite:
@@ -198,14 +198,14 @@ class Generation:
         go_sprite_object_declaration = self.generate_sprite_object_declaration(sprite)
         texture_declarations = self.generate_costume_image_declarations(sprite)
         transpiled_sprite_image_vars: list[str] = (
-            self.generate_image_vars(sprite) if self.embed_assets else []
+            self.generate_byte_embeddings(sprite) if self.embed_assets else []
         )
         return TranspiledSprite(
             name=sprite.name,
             go_sprite_object_declaration=go_sprite_object_declaration,
             texture_declarations=texture_declarations,
             layer_order=sprite.layer_order,
-            transpiled_sprite_image_vars=transpiled_sprite_image_vars,
+            texture_byte_embeddings=transpiled_sprite_image_vars,
         )
 
     def generate_variable_declarations(self, target: ParsedTarget) -> str:
@@ -243,7 +243,7 @@ class Generation:
             list_delcarations += "}"
         return list_delcarations
 
-    def generate_image_vars(self, target: ParsedTarget) -> list[str]:
+    def generate_byte_embeddings(self, target: ParsedTarget) -> list[str]:
         result: list[str] = []
         for index, costume in enumerate(target.costumes):
             texture_filename = costume.asset_id + ".png"

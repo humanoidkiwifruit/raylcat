@@ -169,19 +169,12 @@ def build_binary(
     stage_width: StageWidth = 480,
     stage_height: StageHeight = 360,
     draw_framerate: DrawFramerate = False,
-    embed_assets: Annotated[
-        bool,
-        typer.Option(
-            "--embed-assets",
-            help="Embed assets into the generated binary",
-        ),
-    ] = False,
     out_path: Annotated[
         str,
         typer.Option("--out", help="Where build the binary to"),
     ] = "Raylcat",
 ):
-    """Build a standalone executable from a Scratch project."""
+    """Build a standalone executable from a Scratch project, embedding the assets into the binary"""
     logger.info("Building binary")
 
     project = get_project_and_build(
@@ -191,7 +184,7 @@ def build_binary(
         stage_width=stage_width,
         stage_height=stage_height,
         draw_framerate=draw_framerate,
-        embed_assets=embed_assets,
+        embed_assets=True,
     )
     project.build_binary(str(out_path))
 

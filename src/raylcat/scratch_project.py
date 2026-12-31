@@ -77,7 +77,7 @@ class ScratchProjectTranspiler:
         go_sprite_object_declarations: list[str] = []
         go_texture_declarations: list[str] = []
         go_ordered_render_sprites = [""] * len(self.json_dict["targets"])
-        image_vars: list[list[str]] = []
+        texture_byte_embeddings: list[list[str]] = []
 
         # All normal sprite stuff ########
         for transpiled_sprite in transpiled_sprites:
@@ -90,14 +90,14 @@ class ScratchProjectTranspiler:
             go_ordered_render_sprites[transpiled_sprite.layer_order] = (
                 f"&{transpiled_sprite.name},"
             )
-            image_vars.append(transpiled_sprite.transpiled_sprite_image_vars)
+            texture_byte_embeddings.append(transpiled_sprite.texture_byte_embeddings)
 
         # Stage stuff #############################
         go_sprite_object_declarations.append(
             transpiled_stage.go_sprite_object_declaration
         )
         go_texture_declarations.extend(transpiled_stage.texture_declarations)
-        image_vars.append(transpiled_stage.transpiled_sprite_image_vars)
+        texture_byte_embeddings.append(transpiled_stage.texture_byte_embeddings)
 
         # Template population ####################
 
@@ -111,7 +111,7 @@ class ScratchProjectTranspiler:
             stage_width=stage_width,
             stage_height=stage_height,
             draw_framerate=draw_framerate,
-            transpiled_sprite_image_vars=image_vars,
+            transpiled_sprite_byte_embeddings=texture_byte_embeddings,
         )
 
         return main_go_file_str
