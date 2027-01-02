@@ -1,7 +1,11 @@
 import logging
+import os
 import shutil
 from importlib.resources import as_file, files
 from pathlib import Path
+import subprocess
+import urllib.request
+import zipfile
 
 import cairosvg
 
@@ -53,10 +57,50 @@ class Workspace:
                     logger.debug(f"rasterising svg {item}")
                     output_path = self.assets_dir / item.with_suffix(".png").name
                     try:
-                        _ = cairosvg.svg2png(url=item, write_to=str(output_path), scale=2)
+                        _ = cairosvg.svg2png(
+                            url=item, write_to=str(output_path), scale=2
+                        )
                     except:
                         logger.error("Empty SVG costume, falling back to defualt svg")
-                        _ = cairosvg.svg2png(bytestring= """<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg"></svg>""".encode('utf-8'), write_to=str(output_path))
+                        _ = cairosvg.svg2png(
+                            bytestring="""<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg"></svg>""".encode(
+                                "utf-8"
+                            ),
+                            write_to=str(output_path),
+                        )
+
+    def set_wasm_go_mod(self):
+        """Write the go.mod file to suit wasm output"""
+        with open(self.compile_dir / "go.mod", "a") as file:
+            file.write("""replace (
+                github.com/gen2brain/raylib-go/raygui => ./Raylib-Go-Wasm/raygui
+	            github.com/gen2brain/raylib-go/raylib => ./Raylib-Go-Wasm/raylib
+    	        github.com/BrownNPC/Raylib-Go-Wasm/wasm-runtime => ./Raylib-Go-Wasm/wasm-runtime
+            )""")
+
+    def setup_rl_go_wasm_code(self):
+        """Download/copy the Raylib-Go-Wasm repo to the compile dir"""
+        temp_file_path = Path("/tmp/Raylib-Go-Wasm.zip")
+        if not temp_file_path.is_file():
+            logger.debug("Downloading zip")
+            urllib.request.urlretrieve(
+                "https://github.com/BrownNPC/Raylib-Go-Wasm/archive/refs/heads/master.zip",
+                temp_file_path,
+            )
+        with zipfile.ZipFile(temp_file_path, "r") as archive:
+            for member in archive.infolist():
+                if member.filename.startswith("Raylib-Go-Wasm-master/"):
+                    member.filename = member.filename.replace(
+                        "Raylib-Go-Wasm-master/", "Raylib-Go-Wasm/", 1
+                    )
+                    archive.extract(member, self.compile_dir)
+        logger.debug("go mod tidy")
+        subprocess.run(
+            ["go", "mod", "tidy"],
+            env={**os.environ, "GOOS": "js", "GOARCH": "wasm"},
+            cwd=self.compile_dir,
+            check=True,
+        )
 
     def write_main_go(self, main_go_str: str):
         """Write the provided string to the main.go file."""
@@ -75,6 +119,7 @@ class Workspace:
         stage_height: int,
         draw_framerate: bool,
         transpiled_sprite_byte_embeddings: list[list[str]],
+        wasm: bool,
     ) -> str:
         """Populate the main.go template with the provided arguments to a string."""
         with (
@@ -101,11 +146,20 @@ class Workspace:
             "//TEMPLATING:CUSTOM_BLOCK_DECLARATIONS",
             "\n".join(transpiled_custom_blocks),
         )
-
+        if wasm:
+            logger.debug("adding SetMainLoop")
+            main_go_file_str = main_go_file_str.replace(
+                "//TEMPLATING:WASM_SET_MAIN_LOOP",
+                "rl.SetMainLoop(update)",
+            )
         main_go_file_str = main_go_file_str.replace(
             "//TEMPLATING:IMAGES",
             "\n".join(
-                [item for sublist in transpiled_sprite_byte_embeddings for item in sublist]
+                [
+                    item
+                    for sublist in transpiled_sprite_byte_embeddings
+                    for item in sublist
+                ]
             ),
         )
 

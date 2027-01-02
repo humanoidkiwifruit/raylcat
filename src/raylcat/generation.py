@@ -197,7 +197,7 @@ class Generation:
         """Transpile a sprite, ready for populating the template"""
         go_sprite_object_declaration = self.generate_sprite_object_declaration(sprite)
         texture_declarations = self.generate_costume_image_declarations(sprite)
-        transpiled_sprite_image_vars: list[str] = (
+        byte_embedding_declarations: list[str] = (
             self.generate_byte_embeddings(sprite) if self.embed_assets else []
         )
         return TranspiledSprite(
@@ -205,7 +205,7 @@ class Generation:
             go_sprite_object_declaration=go_sprite_object_declaration,
             texture_declarations=texture_declarations,
             layer_order=sprite.layer_order,
-            texture_byte_embeddings=transpiled_sprite_image_vars,
+            texture_byte_embeddings=byte_embedding_declarations,
         )
 
     def generate_variable_declarations(self, target: ParsedTarget) -> str:
@@ -244,6 +244,7 @@ class Generation:
         return list_delcarations
 
     def generate_byte_embeddings(self, target: ParsedTarget) -> list[str]:
+        logger.debug("generate_byte_embeddings")
         result: list[str] = []
         for index, costume in enumerate(target.costumes):
             texture_filename = costume.asset_id + ".png"

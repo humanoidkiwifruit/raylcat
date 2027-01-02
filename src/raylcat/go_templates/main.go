@@ -27,13 +27,11 @@ func main() {
 	//TEMPLATING:SPRITE_OBJECTS
 	//TEMPLATING:INSTANTIATE_CONTEXT
 
-
 	scratch.LoadPenLayer()
 	defer scratch.UnloadPenLayer()
 
 	scratch.SetupGreenFlagScripts(&context)
-
-	for !rl.WindowShouldClose() {
+	update := func() {
 		scratch.RunScripts(&context)
 
 		rl.BeginDrawing()
@@ -42,5 +40,9 @@ func main() {
 		scratch.DrawSprites(&context)
 		//TEMPLATING:DRAW_FRAMERATE
 		rl.EndDrawing()
+	}
+	//TEMPLATING:WASM_SET_MAIN_LOOP
+	for !rl.WindowShouldClose() {
+		update()
 	}
 }

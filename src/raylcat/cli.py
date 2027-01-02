@@ -27,10 +27,14 @@ def get_project_and_build(
     stage_width: int,
     stage_height: int,
     embed_assets: bool = False,
+    wasm: bool = False,
 ) -> scratch_project.ScratchProjectTranspiler:
     logger.info(f"Sb3 path: {sb3_path}")
     logger.info(f"work dir: {work_dir}")
     logger.info(f"target fps: {framerate}")
+    if wasm:
+        logger.info("building to wasm")
+        embed_assets = True
     project = scratch_project.ScratchProjectTranspiler(
         sb3_path=Path(sb3_path),
         work_dir=Path(work_dir),
@@ -39,6 +43,7 @@ def get_project_and_build(
         framerate=framerate,
         draw_framerate=draw_framerate,
         embed_assets=embed_assets,
+        wasm=wasm
     )
     project.build()
     return project
@@ -92,6 +97,13 @@ DrawFramerate = Annotated[
     ),
 ]
 
+Wasm = Annotated[
+    bool,
+    typer.Option(
+        "--wasm",
+        help="Build the project to WebAssembly, where the zip is a directory that can be put on any webserver",
+    ),
+]
 
 @app.command()
 def build(
@@ -148,6 +160,7 @@ def build_zip(
             help="Output path for the zip file, WITHOUT the .zip extension",
         ),
     ] = Path("Raylcat"),
+    wasm: Wasm = False,
 ):
     """Compile a Scratch project and package it into a zip file."""
     project = get_project_and_build(
@@ -157,6 +170,8 @@ def build_zip(
         stage_width=stage_width,
         stage_height=stage_height,
         draw_framerate=draw_framerate,
+        embed_assets=wasm,
+        wasm=wasm
     )
     project.build_zip(str(out_path))
 

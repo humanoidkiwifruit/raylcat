@@ -1,4 +1,5 @@
 import logging
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,6 +26,7 @@ class ScratchProjectTranspiler:
         self,
         sb3_path: Path,
         draw_framerate: bool,
+        wasm: bool,
         work_dir: Path | None = None,
         stage_width: int = 480,
         stage_height: int = 360,
@@ -48,13 +50,14 @@ class ScratchProjectTranspiler:
         self.parser: parsing.Parser = parsing.Parser()
         self.json_dict: dict[str, Any]
         self.generation: Generation = Generation(
-            scratchISA_prefix=self.scratchISA_prefix, embed_assets=embed_assets
+            scratchISA_prefix=self.scratchISA_prefix, embed_assets=embed_assets or wasm
         )
 
         self.custom_blocks: list[CustomBlockDeclaration]
         self.parsed_stage: ParsedStage
         self.parsed_sprites: list[ParsedSprite]
         self.embed_assets: bool = embed_assets
+        self.wasm = wasm
 
     def extract(self):
         """Extract the sb3 to the extraction dir and the assets dir."""
@@ -91,7 +94,6 @@ class ScratchProjectTranspiler:
                 f"&{transpiled_sprite.name},"
             )
             texture_byte_embeddings.append(transpiled_sprite.texture_byte_embeddings)
-
         # Stage stuff #############################
         go_sprite_object_declarations.append(
             transpiled_stage.go_sprite_object_declaration
@@ -112,6 +114,7 @@ class ScratchProjectTranspiler:
             stage_height=stage_height,
             draw_framerate=draw_framerate,
             transpiled_sprite_byte_embeddings=texture_byte_embeddings,
+            wasm=self.wasm,
         )
 
         return main_go_file_str
@@ -149,10 +152,15 @@ class ScratchProjectTranspiler:
             draw_framerate=self.draw_framerate,
         )
         self.workspace.write_main_go(main_go_str)
+        if self.wasm:
+            self.workspace.set_wasm_go_mod()
+            self.workspace.setup_rl_go_wasm_code()
 
     def run(self):
         """Run the already built go source directory"""
-        logger.debug("Compiling and running transpiled go code, this may take a while on a cold start")
+        logger.debug(
+            "Compiling and running transpiled go code, this may take a while on a cold start"
+        )
         _ = subprocess.run(
             ["go", "run", "."],
             cwd=self.workspace.compile_dir,
@@ -178,8 +186,13 @@ class ScratchProjectTranspiler:
                 check=True,
             )
         else:
-            _ = subprocess.run(
-                ["go", "build"],
+            subprocess.run(
+                ["go", "build", "-o", "./Raylib-Go-Wasm/index/main.wasm"]
+                if self.wasm
+                else ["go", "build"],
+                env={**os.environ, "GOOS": "js", "GOARCH": "wasm"}
+                if self.wasm
+                else None,
                 cwd=self.workspace.compile_dir,
                 capture_output=False,
                 text=True,
@@ -193,5 +206,7 @@ class ScratchProjectTranspiler:
         _ = shutil.make_archive(
             base_name=out_path,
             format="zip",
-            root_dir=str(self.workspace.compile_dir),
+            root_dir=str(self.workspace.compile_dir / "Raylib-Go-Wasm" / "index")
+            if self.wasm
+            else str(self.workspace.compile_dir),
         )
